@@ -1,0 +1,49 @@
+# MATLAB autosave / live scripts
+*.asv
+*.mlx
+
+# Editor/tool scratch
+*.tmp
+.commit_msg.tmp
+
+# Binary outputs (MATLAB / figures) — gitignored by default;
+# specific exceptions are re-included at the bottom of this file.
+*.mat
+*.fig
+
+# Build artifacts and logs
+results/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tool / IDE
+.claude/
+.vscode/
+
+# Documents and media (typically editor exports, never source)
+*.pdf
+*.docx
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp4
+*.avi
+*.svg
+*.xlsx
+*.csv
+
+# Auxiliary cohort files (provided via DTA — never commit)
+reference_data/postop_cohort_filter.txt
+reference_data/manual_threshold_overrides.csv
+reference_data/firstname_to_gender.csv
+
+# === Allowed exceptions ===
+# Trained model is intentionally shipped (see README "What ships").
+!trained_model.mat
+# Firmin et al. 2014 axon-diameter histogram — literature-derived
+# reference data, public-domain summary; required for ApplyDiamWeightPAM.
+!reference_data/FirminLilacHistogram.mat

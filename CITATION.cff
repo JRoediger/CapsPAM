@@ -1,0 +1,74 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying paper (preferred-citation below) and this software release."
+title: "CapsPAM: Analysis code for biophysical modeling of corticospinal tract activation in subthalamic deep brain stimulation"
+type: software
+version: "1.0.0"
+date-released: "2026-05-06"
+license: "PolyForm-Noncommercial-1.0.0"
+repository-code: "https://github.com/JRoediger/CapsPAM"
+authors:
+  - family-names: Roediger
+    given-names: Jan
+    email: jan.roediger@charite.de
+    affiliation: "Charité – Universitätsmedizin Berlin"
+  - family-names: Butenko
+    given-names: Konstantin
+    email: konstantin.butenko@uni-rostock.de
+    affiliation: "University of Rostock"
+  - family-names: Schikora
+    given-names: Justus
+    email: justus.schikora@charite.de
+    affiliation: "Charité – Universitätsmedizin Berlin"
+keywords:
+  - "deep brain stimulation"
+  - "DBS"
+  - "Parkinson's disease"
+  - "subthalamic nucleus"
+  - "pathway activation modeling"
+  - "OSS-DBS"
+  - "Lead-DBS"
+  - "internal capsule"
+  - "corticospinal tract"
+  - "physics-informed machine learning"
+preferred-citation:
+  type: article
+  title: "Biophysical modeling of corticospinal tract activation predicts motor contractions in subthalamic deep brain stimulation"
+  journal: "npj Digital Medicine"
+  year: 2026
+  status: "in-preparation"
+  authors:
+    - family-names: Roediger
+      given-names: Jan
+    - family-names: Butenko
+      given-names: Konstantin
+    - family-names: Krämer
+      given-names: Anna-Pauline
+    - family-names: Sahin
+      given-names: Ilkem Aysu
+    - family-names: Behnke
+      given-names: Jennifer Kim
+    - family-names: Oxenford
+      given-names: Simon
+    - family-names: Schikora
+      given-names: Justus
+    - family-names: Perales
+      given-names: Mario
+    - family-names: Tuncer
+      given-names: Mehmet S.
+    - family-names: Picht
+      given-names: Thomas
+    - family-names: Al-Fatly
+      given-names: Bassam
+    - family-names: Dembek
+      given-names: Till A.
+    - family-names: Schneider
+      given-names: Gerd-Helge
+    - family-names: Kühn
+      given-names: Andrea A.
+references:
+  - type: software
+    title: "CapsulePredictor: A Lead-DBS add-on for predicting stimulation-induced motor contractions"
+    doi: "10.5281/zenodo.20025107"
+    authors:
+      - family-names: Roediger
+        given-names: Jan
