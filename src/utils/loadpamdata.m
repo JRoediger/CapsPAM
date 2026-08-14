@@ -152,6 +152,18 @@ end
 data(exind, :)        = [];
 allpams(exind, :, :)  = [];
 
+%% Optional: discrete-time hazard reframing (sensitivity analysis)
+% settings.truncate = true replaces the default suprathreshold coding
+% (every step at/above threshold marked positive) with the more
+% conservative "actually observed responses only" coding: the true
+% crossing amplitude stays positive, everything above it becomes NaN
+% (censored/untested), matching the mA_max non-responder mechanism
+% already used above. See truncate_suprathreshold.m. Default (unset or
+% false) reproduces the paper's primary analysis unchanged.
+if isfield(settings, 'truncate') && settings.truncate
+    data.ClinAny = truncate_suprathreshold(data.ClinAny);
+end
+
 %% Threshold crossing index (row-level flag for each amplitude step)
 % threshind marks the two rows immediately surrounding the threshold:
 %   +1 at the row just above threshold (ClinAny first becomes 1)

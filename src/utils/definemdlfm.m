@@ -22,10 +22,40 @@ function settings = definemdlfm(settings)
 %     ClinAny ~ cond*Amplitude + cond*PCAtract_1 + cond*PCAtract_2 +
 %               cond*PCAtract_3 + cond*PCAtract_4
 %
-%   The random-effects term (1|hemID) is appended by fitglme when the table
-%   column hemID exists; it is not part of the formula string built here.
+%   ── Random effects (sensitivity analysis) ───────────────────────────────
+%   settings.randomEffects selects an optional random-effects term appended
+%   to the fixed-effect formula built below. Random effects are NOT part of
+%   fitglme's default behaviour — they must be explicit in the formula
+%   string, so this field is the only thing that adds one. Values:
+%     'none'       (default) — fixed-effects-only formula, exactly the
+%                   paper's primary model. No term appended.
+%     '1|hemID'    — a single random intercept per patient x hemisphere,
+%                   shared across intraop and postop measurements of the
+%                   same electrode. Tested as a sensitivity analysis;
+%                   found to be statistically real in-sample but to
+%                   mis-specify the postop cohort under pooled training
+%                   (forces one shared deviation across two different
+%                   measurement conditions for the same location).
+%     'cond|hemID' — a condition-specific (correlated intercept + slope)
+%                   random effect per electrode: RECOMMENDED. Resolves the
+%                   (1|hemID) mis-specification above; matches or exceeds
+%                   every more complex alternative tested (including
+%                   (1|Code)+(cond|hemID) and postop row-reweighting) in
+%                   full cross-validation. See
+%                   Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md
+%                   for the complete comparison.
+%   run_looAnalysis.m uses settings.hasRandomEffects (set below) to decide
+%   whether fitglme needs FitMethod='Laplace' (required for a valid
+%   likelihood when random effects are present) and whether predict() needs
+%   'Conditional', false (required because a held-out LOOCV patient's
+%   hemID/Code groups are, by construction, never in the training data).
 %
 %   settings.fm (output) is passed verbatim to fitglme in run_looAnalysis.
+
+if ~isfield(settings, 'randomEffects') || isempty(settings.randomEffects)
+    settings.randomEffects = 'none';
+end
+settings.hasRandomEffects = ~strcmp(settings.randomEffects, 'none');
 
 settings.npred = length(settings.mdl.predictor);
 
@@ -60,4 +90,7 @@ if settings.applypca && settings.npred > 1
 end
 
 settings.fm = ['ClinAny ~ ', predictor_string];
+if settings.hasRandomEffects
+    settings.fm = [settings.fm, ' + (', settings.randomEffects, ')'];
+end
 end

@@ -83,6 +83,25 @@ settings.ncomp    = 4;
 settings.SEtype = {"Kapsel", "(Kapsel)"};
 % settings.SEtype = {"Kapsel", "(Kapsel)", "Dysarthrie"};
 
+% truncate: sensitivity analysis (revision). false (default) reproduces
+%           the paper's primary outcome coding exactly. true switches to
+%           the discrete-time hazard / "actually observed responses only"
+%           coding: only the true crossing amplitude per responder is
+%           positive, untested suprathreshold steps are censored (NaN)
+%           rather than imputed. See src/utils/truncate_suprathreshold.m
+%           and Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md.
+settings.truncate = false;
+
+% randomEffects: sensitivity analysis (revision). 'none' (default)
+%                reproduces the paper's fixed-effects-only primary model
+%                exactly. 'cond|hemID' is the recommended mixed-effects
+%                sensitivity analysis (condition-specific random effect
+%                per electrode); '1|hemID' is the simpler, not-recommended
+%                alternative that was found to mis-specify the postop
+%                cohort under pooled training. See src/utils/definemdlfm.m
+%                and Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md.
+settings.randomEffects = 'none';
+
 % useemg: switch from clinically observed thresholds to EMG-derived thresholds.
 %         false → paper configuration (clinical thresholds, filtered by SEtype).
 %         true  → uses PatTable.emg_any (intraop) and

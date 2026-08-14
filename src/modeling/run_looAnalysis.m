@@ -106,12 +106,33 @@ for i = 1:npats
         continue   % patient has no test rows in this condition — skip
     end
 
-    % Fit GLME on training data.  hemID (patient×hemisphere) is treated as a
-    % random grouping factor capturing between-electrode variability.
-    glme = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial');
+    % Fit GLME on training data. With settings.randomEffects left at the
+    % default 'none' this is exactly the paper's fixed-effects-only model.
+    % FitMethod='Laplace' is required whenever a random-effects term is
+    % present, for a valid (comparable) likelihood — the default fit
+    % method gives non-comparable log-likelihoods across different
+    % random-effects structures. See definemdlfm.m for the available
+    % settings.randomEffects options.
+    if settings.hasRandomEffects
+        glme = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial', ...
+            'FitMethod', 'Laplace');
+    else
+        glme = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial');
+    end
 
     % Row-level probability predictions and 95% confidence intervals.
-    [pred_data, ci_data] = predict(glme, test);
+    % 'Conditional', false is required when random effects are present:
+    % the held-out patient's hemID/Code groups are, by construction of
+    % leave-one-patient-out CV, never in the training data, so a
+    % conditional (BLUP-based) prediction would error on the unseen
+    % group. Marginal prediction is also the statistically correct choice
+    % for a genuinely new patient, whose electrode-specific deviation is
+    % unknowable in advance.
+    if settings.hasRandomEffects
+        [pred_data, ci_data] = predict(glme, test, 'Conditional', false);
+    else
+        [pred_data, ci_data] = predict(glme, test);
+    end
     test.yhat = pred_data;
 
     % Trajectory-level threshold predictions (with optional calibration).
@@ -150,7 +171,12 @@ for ni = 1:settings.ncomp
     overview.(['PCAtract_', num2str(ni)]) = mean(reshape(wPAM(:, ni), 14, []))';
 end
 train = data(data.cond ~= settings.train, :);
-glme  = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial');
+if settings.hasRandomEffects
+    glme = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial', ...
+        'FitMethod', 'Laplace');
+else
+    glme = fitglme(train, settings.fm, 'link', 'logit', 'distribution', 'Binomial');
+end
 
 warning('on', 'all');
 end
