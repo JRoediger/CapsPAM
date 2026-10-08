@@ -14,6 +14,16 @@
 # Build artifacts and logs
 results/
 *.log
+# Background-job completion markers written beside their .log
+*.done
+# Generated per-threshold worker scripts from the E-field sweeps
+sweep_logs*/
+# Generated analysis output. Currently only ignored-by-extension, which holds
+# only as long as nothing writes a .m, .txt or .json into them.
+sweep_results/
+sweep_results_dysarthria/
+stepwise_results/
+timing_results/
 
 # OS
 .DS_Store
@@ -36,10 +46,12 @@ Thumbs.db
 *.xlsx
 *.csv
 
-# Auxiliary cohort files (provided via DTA — never commit)
-reference_data/postop_cohort_filter.txt
-reference_data/manual_threshold_overrides.csv
-reference_data/firstname_to_gender.csv
+# Auxiliary cohort files (provided via DTA — never commit).
+# Deny-by-default: everything under reference_data/ is excluded and the one
+# shipped file is re-included at the bottom. Enumerating files here instead
+# would mean any newly added patient file leaks unless someone remembers to
+# list it, or unless it happens to match an extension rule.
+reference_data/*
 
 # === Allowed exceptions ===
 # Trained model is intentionally shipped (see README "What ships").

@@ -50,9 +50,30 @@ allpams_post  = nan(settings.n.post,  settings.npred, ndiamload);
 % Files are named IntraOP_PA_CC4_comb_<diam>.mat / PostOP_PA_CC4_comb_<diam>.mat.
 % Each file contains a table with one row per amplitude step per trajectory,
 % columns Amplitude, CSTd_1 … CSTd_10, plus metadata (Code, Side, Contact…).
+%
+% settings.pamdata.variant (optional) replaces the '_comb_' infix, selecting an
+% alternative PAM dataset with the same table schema -- e.g. '_GM_homogeneous_'
+% for the homogeneous-tissue (Cole-Cole-4 grey-matter conductivity) regeneration.
+% Omitted/empty reproduces the published '_comb_' dataset exactly.
+% settings.pamdata.variantPost (optional) overrides the infix for the POSTOP
+% file only -- needed for datasets delivered for one cohort alone (e.g. the
+% SynthSeg postop regeneration, which has no intraop counterpart). Harmless
+% when the intraop table is excluded from training anyway (settings.train=0).
+if isfield(settings, 'pamdata') && isfield(settings.pamdata, 'variant') ...
+        && ~isempty(settings.pamdata.variant)
+    variantTag = settings.pamdata.variant;
+else
+    variantTag = '_comb_';
+end
+if isfield(settings, 'pamdata') && isfield(settings.pamdata, 'variantPost') ...
+        && ~isempty(settings.pamdata.variantPost)
+    variantTagPost = settings.pamdata.variantPost;
+else
+    variantTagPost = variantTag;
+end
 for id = 1:ndiamload
     diam   = settings.pamdata.Diam_load(id);
-    suffix = ['_CC', num2str(settings.pamdata.CC), '_comb_', num2str(diam), '.mat'];
+    suffix = ['_CC', num2str(settings.pamdata.CC), variantTag, num2str(diam), '.mat'];
 
     s = load(fullfile(settings.pth_pamdata, ['IntraOP_PA', suffix]));
     PatientsIntraOP_PA = s.PatientsIntraOP_PA;
@@ -60,7 +81,8 @@ for id = 1:ndiamload
         allpams_intra(:, ip, id) = PatientsIntraOP_PA.(settings.mdl.predictor{ip});
     end
 
-    s = load(fullfile(settings.pth_pamdata, ['PostOP_PA', suffix]));
+    suffixPost = ['_CC', num2str(settings.pamdata.CC), variantTagPost, num2str(diam), '.mat'];
+    s = load(fullfile(settings.pth_pamdata, ['PostOP_PA', suffixPost]));
     PatientsPostOP_PA = s.PatientsPostOP_PA;
     for ip = 1:settings.npred
         allpams_post(:, ip, id) = PatientsPostOP_PA.(settings.mdl.predictor{ip});
