@@ -3,7 +3,7 @@
 % Fits the four full-data, postop-applicable models of the ablation ladder
 % (Methods 4.9, Suppl. Table 2a: ten-segment PAM, VTA at 200 V/m, mean
 % per-fibre peak electric field, Euclidean distance) and writes each one in
-% the compact schema consumed by CapsulePredictor 2.0:
+% the compact schema consumed by CapsulePredictor 0.2:
 %
 %   models/pam.mat, models/vta.mat, models/efield.mat, models/distance.mat
 %

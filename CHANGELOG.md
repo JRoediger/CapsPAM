@@ -18,7 +18,7 @@ Analysis additions for the revised manuscript (npj Digital Medicine, major revis
 - Calibration (Suppl. Fig. 6), Brier skill scores, nested cross-validation of
   the PCA component count (Suppl. Fig. 5), truncated-outcome and patient-level
   random-intercept sensitivity analyses (Suppl. Table 3).
-- Compact per-feature-set model exports for CapsulePredictor 2.0 (`models/`).
+- Compact per-feature-set model exports for CapsulePredictor 0.2 (`models/`).
 
 Repository cleanup (Stage B, 28 Oct 2026):
 

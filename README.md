@@ -24,7 +24,7 @@ The user-facing toolbox that applies the trained models to new Lead-DBS patient 
 | `src/` | library: PCA, GLME fitting and LOOCV, axon-diameter weighting, threshold interpolation, metrics, back-projection, feature helpers, figure helpers |
 | `config/data_paths.m` | the only place with machine-specific data locations |
 | `models/trained_model.mat` | fitted GLME (fixed effects, covariance, random-effect covariance), PCA loadings, threshold calibration, metadata; no patient data |
-| `models/{pam,vta,efield,distance}.mat` | compact per-feature-set exports for CapsulePredictor 2.0 (`scripts/main/export_models_for_capsulepredictor.m`) |
+| `models/{pam,vta,efield,distance}.mat` | compact per-feature-set exports for CapsulePredictor 0.2 (`scripts/main/export_models_for_capsulepredictor.m`) |
 | `reference_data/FirminLilacHistogram.mat` | axon-diameter distribution (Firmin et al. 2014, *J Neurophysiol*) used for diameter weighting |
 | `tests/` | `verify_trained_model_marginalisation.m` (inference path), `test_paper_numbers.m` (headline numbers against the manuscript) |
 | `docs/REPRODUCING.md` | run order, runtimes, data requirements |

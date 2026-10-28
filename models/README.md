@@ -1,4 +1,4 @@
-# Exported models for CapsulePredictor 2.0
+# Exported models for CapsulePredictor 0.2
 
 Written by `scripts/main/export_models_for_capsulepredictor.m`. One file per
 feature set of the ablation ladder (Methods 4.9, Suppl. Table 2a), each the
