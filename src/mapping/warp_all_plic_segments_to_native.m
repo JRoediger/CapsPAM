@@ -55,9 +55,6 @@ for k = 1:10
     segTag    = [segTag; repmat(k, size(srcs{k}.fibers,1), 1)]; %#ok<AGROW>
 end
 
-if isempty(which('warp_tracts_to_native'))
-    addpath('D:\StimFit_v2\Helpers');
-end
 fibers_native_all = warp_tracts_to_native(patpath, allFibers);
 
 if ~isfolder(cacheDir)

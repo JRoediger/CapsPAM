@@ -1,5 +1,5 @@
 function plot_coef_panel(ax, bt, ci, varargin)
-% plot_coef_panel  Back-projected coefficients bar panel (Figure 4 / Supp Fig 5 style).
+% plot_coef_panel  Back-projected coefficients bar panel (Figure 5 / Suppl. Fig. 8 style).
 %
 %   plot_coef_panel(ax, bt, ci)
 %   plot_coef_panel(ax, bt, ci, 'ShowXLabels', false)

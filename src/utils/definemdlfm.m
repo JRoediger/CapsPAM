@@ -50,7 +50,7 @@ function settings = definemdlfm(settings)
 %                   every more complex alternative tested (including
 %                   (1|Code)+(cond|hemID) and postop row-reweighting) in
 %                   full cross-validation. See
-%                   Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md
+%                   the revision analysis notes (WP-B/WP-D summary, not part of the repository)
 %                   for the complete comparison.
 %   run_looAnalysis.m uses settings.hasRandomEffects (set below) to decide
 %   whether fitglme needs FitMethod='Laplace' (required for a valid
@@ -82,7 +82,7 @@ function settings = definemdlfm(settings)
 %   contact-ranking accuracy: thresholds are read at exactly p = 0.5, a fixed
 %   point of the transform, and getinterpresults recomputes that crossing
 %   from the fixed-effect coefficients regardless. Verified at 0.000e+00 by
-%   scripts/supp_wpe_marginalize_capture.m.
+%   scripts/wpe_marginalize_capture.m.
 %
 %   Pooled AUC is NOT exactly unchanged. The transform is strictly increasing
 %   in the linear predictor and so preserves ordering within a fold, but each

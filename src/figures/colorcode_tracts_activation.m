@@ -2,10 +2,10 @@ function colorcode_tracts_activation(im, v, vmax, flipmap, cmapName, gamma)
 % colorcode_tracts_activation(im [, v [, vmax [, flipmap [, cmapName [, gamma]]]]])
 %
 % gamma: exponent applied to v/vmax before colour lookup (default 0.6, lifts
-%        low values; Fig. 4). Use 1 for the linear mapping of Fig. 1.
+%        low values; Fig. 5). Use 1 for the linear mapping of Fig. 1.
 %
-% cmapName: 'apricot' (default), 'red' (cmap_pred_gray_red, Fig. 4 coefficients)
-%           or 'blue' (cmap_act_gray_blue, Fig. 4 fiber activation).
+% cmapName: 'apricot' (default), 'red' (cmap_pred_gray_red, Fig. 5 coefficients)
+%           or 'blue' (cmap_act_gray_blue, Fig. 5 fiber activation).
 %
 % If v is provided (10 values, activation in percent), segments are colored
 % by activation using a continuous colormap. vmax defines the activation

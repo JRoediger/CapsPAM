@@ -24,7 +24,6 @@ ys = centre(2)-halfSize:spacing:centre(2)+halfSize;
 zs = centre(3)-halfSize:spacing:centre(3)+halfSize;
 [X, Y, Z] = meshgrid(xs, ys, zs);
 P = [X(:), Y(:), Z(:)];
-if isempty(which('warp_tracts_to_native')), addpath('D:\StimFit_v2\Helpers'); end
 N = warp_tracts_to_native(patpath, [P, (1:size(P,1))']); N = N(:,1:3);
 
 info = niftiinfo(niiFile); v = double(niftiread(info));

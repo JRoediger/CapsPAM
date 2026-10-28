@@ -16,14 +16,8 @@ results/
 *.log
 # Background-job completion markers written beside their .log
 *.done
-# Generated per-threshold worker scripts from the E-field sweeps
-sweep_logs*/
-# Generated analysis output. Currently only ignored-by-extension, which holds
-# only as long as nothing writes a .m, .txt or .json into them.
-sweep_results/
-sweep_results_dysarthria/
-stepwise_results/
-timing_results/
+# results/ holds every generated output, including results/checkpoints/ (the
+# intermediate .mat files exchanged between scripts, see docs/REPRODUCING.md)
 
 # OS
 .DS_Store
@@ -46,7 +40,8 @@ Thumbs.db
 *.xlsx
 *.csv
 
-# Auxiliary cohort files (provided via DTA — never commit).
+# Auxiliary cohort files (provided via DTA — never commit). This includes
+# reference_data/cohort_sex.csv (pseudonymous code -> sex, Table 1).
 # Deny-by-default: everything under reference_data/ is excluded and the one
 # shipped file is re-included at the bottom. Enumerating files here instead
 # would mean any newly added patient file leaks unless someone remembers to
@@ -55,7 +50,7 @@ reference_data/*
 
 # === Allowed exceptions ===
 # Trained model is intentionally shipped (see README "What ships").
-!trained_model.mat
+!models/trained_model.mat
 # Firmin et al. 2014 axon-diameter histogram — literature-derived
 # reference data, public-domain summary; required for ApplyDiamWeightPAM.
 !reference_data/FirminLilacHistogram.mat

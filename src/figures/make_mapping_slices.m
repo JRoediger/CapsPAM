@@ -1,7 +1,7 @@
 function make_mapping_slices(coef, act, outDir, prefix, zPlanes, opts)
 % make_mapping_slices  Axial meso slices of the ten PLIC segments colour-coded
 % by back-projected coefficients (red) and mean fiber activation (blue), as in
-% the insets of main Figure 4 and Supplementary Figure 5.
+% the insets of main Figure 5 and Supplementary Figure 8.
 %
 %   make_mapping_slices(coef, act, outDir, prefix [, zPlanes [, opts]])
 %
@@ -20,7 +20,7 @@ function make_mapping_slices(coef, act, outDir, prefix, zPlanes, opts)
 
 if nargin < 5 || isempty(zPlanes), zPlanes = -6; end
 if nargin < 6, opts = struct(); end
-if ~isfield(opts, 'tractDir'), opts.tractDir = 'F:\IC-PAM\OGER_Analyse\Data\AysuTract'; end
+if ~isfield(opts, 'tractDir'), opts.tractDir = data_paths('tract_dir'); end
 if ~isfield(opts, 'stnFile')
     opts.stnFile = fullfile(ea_getearoot, 'templates', 'space', 'MNI152NLin2009bAsym', 'atlases', ...
         'DISTAL Minimal (Ewert 2017)', 'lh', 'STN.nii.gz');

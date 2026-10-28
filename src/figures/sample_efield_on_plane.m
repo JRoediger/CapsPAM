@@ -33,7 +33,6 @@ dz = 0.5;
 P0 = [X(:), Y(:), zPlane*ones(numel(X),1)];
 P1 = [X(:), Y(:), (zPlane+dz)*ones(numel(X),1)];
 ids = (1:size(P0,1))';
-if isempty(which('warp_tracts_to_native')), addpath('D:\StimFit_v2\Helpers'); end
 N0 = warp_tracts_to_native(patpath, [P0, ids]); N0 = N0(:,1:3);
 N1 = warp_tracts_to_native(patpath, [P1, ids]); N1 = N1(:,1:3);
 N0g = reshape(N0, ny, nx, 3); N1g = reshape(N1, ny, nx, 3);
