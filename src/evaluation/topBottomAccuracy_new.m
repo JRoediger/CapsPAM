@@ -12,12 +12,12 @@ function res = topBottomAccuracy_new(overview, condMode, n, nBoot, alpha)
 %   condMode  '0'=intraop, '1'=postop, 'both'
 %   n         rank cutoff (1 = top-1 / bottom-1)
 %   nBoot     bootstrap iterations (default 5000)
-%   alpha     CI level (default 0.10 → 90% CI)
+%   alpha     CI level (default 0.05 → 95% CI; was 0.10 before 16 Oct 2026)
 
     if nargin < 2 || isempty(condMode), condMode = '1';   end
     if nargin < 3 || isempty(n),        n = 1;            end
     if nargin < 4 || isempty(nBoot),    nBoot = 5000;     end
-    if nargin < 5 || isempty(alpha),    alpha = 0.1;      end
+    if nargin < 5 || isempty(alpha),    alpha = 0.05;     end
 
     modes       = ["top","bottom","top","bottom","top","bottom","top","bottom"];
     contactMode = ["all","all","level","level","dir","dir","dir_level","dir_level"];
@@ -232,10 +232,22 @@ function [acc, chanceLevel, pval, stats, ci, meta] = topBottomAccuracy_core( ...
     stats = table(hemID_valid, Level_valid, K_valid, M_valid, logical(correct_valid), chance_valid, ...
         'VariableNames', {'hemID','Level','K','M','correct','chance'});
 
-    % Bootstrap CIs by resampling groups
-    idx    = randi(nUse, nUse, nBoot);
-    acc_bs = mean(correct_valid(idx), 1);
-    ch_bs  = mean(chance_valid(idx),  1);
+    % Bootstrap CIs by resampling HEMISPHERES (leads), not groups.  For the
+    % 'all', 'dir' and 'level' schemes a group is a hemisphere, so this is
+    % identical to resampling groups.  For 'dir_level' a hemisphere holds two
+    % triplets (levels 1 and 2), which are not independent; both are drawn
+    % together, consistent with the hemisphere-level bootstrap used for all
+    % other performance metrics (Methods 4.8).  (Changed 16 Oct 2026, R1-7.)
+    [~, ~, clusterOf] = unique(hemID_valid);   % cluster index per valid group
+    nClust = max(clusterOf);
+    members = accumarray(clusterOf, (1:nUse)', [nClust 1], @(v) {v});
+    idx    = randi(nClust, nClust, nBoot);
+    acc_bs = nan(1, nBoot); ch_bs = nan(1, nBoot);
+    for b = 1:nBoot
+        sel = vertcat(members{idx(:, b)});
+        acc_bs(b) = mean(correct_valid(sel));
+        ch_bs(b)  = mean(chance_valid(sel));
+    end
     lo = alpha / 2;
     hi = 1 - alpha / 2;
     ci.acc    = 100 * [quantile(acc_bs, lo), quantile(acc_bs, hi)];

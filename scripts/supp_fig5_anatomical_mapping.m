@@ -20,7 +20,7 @@
 % main Figure 4 (peak segments VIII = 0.21, IX = 0.23 per Sec 3.7).  A
 % discrepancy > 0.01 at the peak segments halts the script.
 
-clearvars; close all; clc;
+clearvars; clc;
 
 %% 0. Paths
 repoRoot = fullfile(fileparts(mfilename('fullpath')), '..');
@@ -63,7 +63,16 @@ for k = 1:s.ncomp
     ov.(['PCAtract_', num2str(k)]) = mean(reshape(wPAMpca(:, k), 14, []))';
 end
 train = d(d.cond ~= s.train, :);
-glme  = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial');
+% FitMethod='Laplace' is required whenever a random-effects term is
+% present (the default MPL gives a pseudo-likelihood, so its
+% log-likelihood/AIC/BIC are not comparable and PL can fail to
+% converge on binary data). Mirrors run_looAnalysis.m.
+if s.hasRandomEffects
+    glme = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial', ...
+        'FitMethod', 'Laplace');
+else
+    glme = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial');
+end
 
 %% 3. Empirical mean motor thresholds per cohort
 kamp_intra = mean(ov.ClinAny(ov.cond == 0), 'omitnan');
@@ -73,11 +82,11 @@ fprintf('  intraop = %.3f mA (used for Supp Fig 5 Panel b)\n', kamp_intra);
 fprintf('  postop  = %.3f mA (used for main Fig 4 Panel b)\n',  kamp_post);
 
 %% 4. Back-project both conditions (sanity check against main Fig 4)
-% backproject_glme_cond plots a diagnostic figure each call — suppress.
-close(findobj('Type', 'figure'));
+% backproject_glme_cond plots a diagnostic figure each call — close only those.
+figs_before = findobj('Type', 'figure');
 [bt_i, ~, ci_i, ~] = backproject_glme_cond(glme, pcainfo.coeff, 0);
 [bt_p, ~, ci_p, ~] = backproject_glme_cond(glme, pcainfo.coeff, 1);
-close(findobj('Type', 'figure'));
+close(setdiff(findobj('Type', 'figure'), figs_before));
 
 % Paper segment numbering: I = proximal, X = distal — flip to match.
 btI = flipud(bt_i);  ciI = flipud(ci_i);
@@ -107,16 +116,25 @@ for j = 1:10
         avP(j), ciActP(j,1), ciActP(j,2));
 end
 
-% Sanity: postop peak segments should reproduce paper values (VIII ≈ 0.21, IX ≈ 0.23)
+% Sanity: the postop peak segments should reproduce the reference values for
+% whichever model is in force. The random-effects primary model leaves the
+% PEAK at segment IX but raises the coefficient magnitudes by roughly half,
+% so the published fixed-effects reference applies only when
+% randomEffects='none'.
 tol = 0.01;
-err_VIII = abs(btP(8) - 0.21);
-err_IX   = abs(btP(9) - 0.23);
-fprintf('\nSanity check (postop back-projection vs. paper):\n');
-fprintf('  Seg VIII = %.3f  (paper 0.21,  |diff| = %.3f)\n', btP(8), err_VIII);
-fprintf('  Seg IX   = %.3f  (paper 0.23,  |diff| = %.3f)\n', btP(9), err_IX);
+if s.hasRandomEffects
+    refVIII = 0.315; refIX = 0.347; refName = 'cond|hemID primary';
+else
+    refVIII = 0.21;  refIX = 0.23;  refName = 'published fixed effects';
+end
+err_VIII = abs(btP(8) - refVIII);
+err_IX   = abs(btP(9) - refIX);
+fprintf('\nSanity check (postop back-projection vs. %s):\n', refName);
+fprintf('  Seg VIII = %.3f  (ref %.3f,  |diff| = %.3f)\n', btP(8), refVIII, err_VIII);
+fprintf('  Seg IX   = %.3f  (ref %.3f,  |diff| = %.3f)\n', btP(9), refIX, err_IX);
 if err_VIII > tol || err_IX > tol
-    error(['supp_fig5: postop back-projected coefficients do not match main Fig 4 ', ...
-           '(tolerance %.3f).  Aborting.'], tol);
+    error(['supp_fig5: postop back-projected coefficients do not match the ', ...
+           '%s reference (tolerance %.3f).  Aborting.'], refName, tol);
 end
 
 %% 7. CSV output (long format, both conditions)
@@ -131,14 +149,14 @@ stats = cell2table(vertcat(rows{:}), 'VariableNames', ...
 writetable(stats, fullfile(outDir, 'supp_fig5_statistics.csv'));
 disp(stats);
 
-%% 8. Figure — intraop only, with y-axes matched to main Fig 4 (postop)
-% Coefficient panel: symmetric y-limit from the max |postop CI| (round up to
-% nearest 0.05) so bars in Supp Fig 5 sit inside the same axis as Fig 4.
-vmax_coef = ceil(max(abs(ciP(:))) * 20) / 20;
-vmax_act  = 30;   % matches archive call for main Fig 4 (plot_anatomical_mapping default)
+%% 8. Figure — intraop only; own coefficient scale (upper limit from the max
+% intraop CI, rounded up to 0.05; lower limit -0.1 as in main Fig 4), activation
+% axis to 30% as in main Fig 4.
+vmax_coef = ceil(max(abs(ciI(:))) * 20) / 20;
+vmax_act  = 30;
 
 [ax1, ax2] = plot_anatomical_mapping(btI, ciI, avI, ciActI, vmax_act);
-ylim(ax1, [-vmax_coef, vmax_coef]);
+ylim(ax1, [-0.1, vmax_coef]);
 
 % Update title to reflect the cohort and threshold used.
 title(ax1, sprintf('Back-projected coefficients  (intraoperative cohort, cond = 0)'), ...
@@ -163,3 +181,6 @@ exportgraphics(fig, fullfile(outDir, 'supp_fig5_anatomical_mapping_intraop.png')
 savefig(fig, fullfile(outDir, 'supp_fig5_anatomical_mapping_intraop.fig'));
 
 fprintf('\nOutputs written to: %s\n', outDir);
+
+%% 9. Inset slices (intraop values; same scene as main Fig 4, see make_mapping_slices.m)
+make_mapping_slices(btI, avI, outDir, 'supp_fig5', -6);

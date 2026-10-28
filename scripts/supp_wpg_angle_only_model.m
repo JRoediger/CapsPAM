@@ -41,7 +41,8 @@ settings.applypca = true;
 settings.ncomp    = 4;
 settings.SEtype = {"Kapsel", "(Kapsel)"};
 settings.truncate = false;
-settings.randomEffects = 'none';
+settings.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 settings.useemg = false;
 settings.train  = 2;
 settings.n.intra = 5054;
@@ -109,7 +110,9 @@ fprintf('Angle-only analysis set: %d trajectories (%d patients, %d rows).\n', ..
     height(ov), numel(unique(ov.Code)), height(dat));
 
 %% 4. Leave-one-patient-out CV: ClinAny ~ Amplitude*cosA + Amplitude*sinA
-fm = 'ClinAny ~ Amplitude*cosA + Amplitude*sinA';
+% Same random-effects structure as every other rung, so the ablation is a
+% fair comparison. Postop directional rows only, so (1|hemID).
+fm = 'ClinAny ~ Amplitude*cosA + Amplitude*sinA + (1|hemID)';
 
 dat.yhat(:)    = nan;
 ov.yhat(:)     = nan;
@@ -129,7 +132,8 @@ for i = 1:npats
     train = dat(indtrain_dat, :);
     if ~height(test), continue; end
 
-    glme = fitglme(train, fm, 'link', 'logit', 'distribution', 'Binomial');
+    glme = fitglme(train, fm, 'link', 'logit', 'distribution', 'Binomial', ...
+        'FitMethod', 'Laplace');
 
     pred_data   = predict(glme, test);
     test.yhat   = pred_data;
@@ -174,7 +178,8 @@ disp(res_angle_full(strcmp(res_angle_full.contactMode, 'dir_level'), :));
 %% 6. Final full-data model + predicted THRESHOLD vs. angle, with 95% CI.
 % Refit on ALL directional postop rows (not per-fold) -- same "final model
 % for interpretation" pattern run_all.m uses after its own LOOCV loop.
-glme_final = fitglme(dat, fm, 'link', 'logit', 'distribution', 'Binomial');
+glme_final = fitglme(dat, fm, 'link', 'logit', 'distribution', 'Binomial', ...
+    'FitMethod', 'Laplace');
 
 % Calibration: same pattern as run_all.m section 7 (fit once on all training
 % trajectories, mirroring the per-fold calibration used during LOOCV above).

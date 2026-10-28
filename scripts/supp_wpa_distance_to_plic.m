@@ -58,7 +58,8 @@ settings.applypca = true;
 settings.ncomp    = 4;
 settings.SEtype = {"Kapsel", "(Kapsel)"};
 settings.truncate = false;
-settings.randomEffects = 'none';
+settings.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 settings.useemg = false;
 settings.train  = 2;
 settings.n.intra = 5054;
@@ -142,7 +143,9 @@ keepDataA = repelem(keepTraj, 14, 1);
 ovA  = overview(keepTraj, :);
 datA = data(keepDataA, :);
 
-fmA = 'ClinAny ~ Amplitude*distWhole';
+% Same random-effects structure as every other rung, so the ablation is a
+% fair comparison. Postop-only data, so (1|hemID) rather than (cond|hemID).
+fmA = 'ClinAny ~ Amplitude*distWhole + (1|hemID)';
 datA.yhat(:) = nan;
 ovA.yhat(:)  = nan;
 
@@ -157,7 +160,8 @@ for i = 1:numel(patsA)
     train = datA(indtrain, :);
     if ~height(test), continue; end
 
-    glme = fitglme(train, fmA, 'link', 'logit', 'distribution', 'Binomial');
+    glme = fitglme(train, fmA, 'link', 'logit', 'distribution', 'Binomial', ...
+        'FitMethod', 'Laplace');
     datA.yhat(indtest) = predict(glme, test);
     test.yhat = datA.yhat(indtest);
 

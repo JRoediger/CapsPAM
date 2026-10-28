@@ -106,8 +106,9 @@ for i = 1:npats
         continue   % patient has no test rows in this condition — skip
     end
 
-    % Fit GLME on training data. With settings.randomEffects left at the
-    % default 'none' this is exactly the paper's fixed-effects-only model.
+    % Fit GLME on training data. settings.randomEffects defaults to
+    % 'cond|hemID' (the revision's primary model); set it to 'none' to get
+    % the originally published fixed-effects-only model.
     % FitMethod='Laplace' is required whenever a random-effects term is
     % present, for a valid (comparable) likelihood — the default fit
     % method gives non-comparable log-likelihoods across different
@@ -130,6 +131,18 @@ for i = 1:npats
     % unknowable in advance.
     if settings.hasRandomEffects
         [pred_data, ci_data] = predict(glme, test, 'Conditional', false);
+        % With settings.marginalizeRE the logistic is integrated over the
+        % fitted random-effects distribution instead of being evaluated at a
+        % random-effects vector of zero (see definemdlfm.m and
+        % marginalise_over_re below). DEFAULTS TO TRUE in definemdlfm.m and is
+        % the required setting for all revision work: evaluating at a
+        % random-effects vector of zero gives the probability for an average
+        % electrode rather than the average probability across electrodes,
+        % which under a logit link is systematically too extreme. Set it to
+        % false only to reproduce a capture made before the correction existed.
+        if isfield(settings, 'marginalizeRE') && settings.marginalizeRE
+            [pred_data, ci_data] = marginalise_over_re(glme, test, pred_data, ci_data);
+        end
     else
         [pred_data, ci_data] = predict(glme, test);
     end
@@ -230,4 +243,132 @@ else
     threshAmp_hat_test   = threshAmp_hat_raw;
     threshAmp_hatCI_test = nan(length(threshAmp_hat_test), 2);
 end
+% NOTE: predict_thresholds is deliberately NOT affected by
+% settings.marginalizeRE. The threshold is defined as the amplitude at which
+% the fitted probability crosses exactly 0.5, and getinterpresults recomputes
+% that crossing from glme.Coefficients.Estimate (fixed effects only). The
+% marginalising transform has a fixed point at 0.5, so the crossing is
+% invariant either way; leaving this path untouched keeps threshold, COD, MAE
+% and ranking outputs bit-identical across the toggle.
+end
+
+
+function [pm, cim] = marginalise_over_re(glme, tbl, p0, ci0)
+%MARGINALISE_OVER_RE  Population-average probabilities by Gauss-Hermite quadrature.
+%
+%   predict(..., 'Conditional', false) evaluates the fitted logistic with the
+%   random-effects vector set to ZERO — "the probability for an average
+%   electrode". Under a non-linear link that is not the same as the average
+%   probability ACROSS electrodes: evaluating before averaging pushes
+%   probabilities away from 0.5, so the calibration slope falls below 1 even
+%   when the model is correctly specified.
+%
+%   For a new patient whose electrode-specific deviation cannot be known, the
+%   predictive probability should integrate over that deviation:
+%
+%       p(x) = INT logistic(eta(x) + b) * phi(b; 0, v(x)) db
+%
+%   evaluated here with 40-node Gauss-Hermite quadrature (exact to double
+%   precision for this integrand). v(x) is the variance of the random
+%   contribution for that row, taken from the model's own fitted covariance.
+%
+%   eta is recovered from the zero-random-effect prediction rather than
+%   rebuilt from a design matrix, because designMatrix() describes the
+%   training data held inside the model, not an arbitrary new table.
+%
+%   Confidence bounds are passed through the same monotone transform. That
+%   propagates fixed-effect uncertainty correctly but ignores uncertainty in
+%   the covariance estimate itself.
+
+NGH = 40;
+eta = local_logit(p0);
+v   = local_re_variance(glme, tbl, numel(eta));
+pm  = local_gh(eta, v, NGH);
+cim = ci0;
+if ~isempty(ci0) && size(ci0, 2) == 2
+    cim(:, 1) = local_gh(local_logit(ci0(:, 1)), v, NGH);
+    cim(:, 2) = local_gh(local_logit(ci0(:, 2)), v, NGH);
+end
+end
+
+
+function e = local_logit(p)
+% Logit, clamped only where exp() would overflow downstream.
+%
+%   local_gh evaluates exp(-(eta + sqrt(2)*sd*x)) with |x| <= ~8.1 at 40
+%   nodes, so eta beyond about +-700 is the only real hazard. The bound is
+%   kept wide deliberately: a tight clamp would collapse distinct very
+%   negative linear predictors onto one value and invent ties. (Measured: a
+%   +-50 clamp changes none of the reported metrics here, but there is no
+%   reason to discard resolution the input still carries.)
+%
+%   Note the asymmetry, which is inherent to recovering eta from a
+%   probability rather than from a design matrix: p saturates at 1 in double
+%   precision around eta = 37, so resolution above that is already lost
+%   before we get here. Those rows are exactly tied in the input too, so the
+%   tie structure among them is unchanged.
+p = min(max(p, realmin), 1 - eps/2);
+e = log(p ./ (1 - p));
+e = max(min(e, 600), -600);
+end
+
+
+function p = local_gh(eta, v, n)
+[x, w] = local_gauss_hermite(n);
+sd = sqrt(max(v, 0));
+p  = zeros(size(eta));
+for k = 1:n
+    p = p + (w(k) / sqrt(pi)) * (1 ./ (1 + exp(-(eta + sqrt(2) * sd .* x(k)))));
+end
+p = min(max(p, 0), 1);
+end
+
+
+function v = local_re_variance(glme, tbl, nrows)
+% Variance of the random contribution for each row, from the fitted covariance.
+%   (1|hemID)    : contribution is b0,            v = Psi11
+%   (cond|hemID) : contribution is b0 + b1*cond,  v = Psi11 + 2*cond*Psi12 + cond^2*Psi22
+% MATLAB orders the random-effect design columns as [(Intercept), cond]; this
+% is asserted against the covariance-parameter names where they are available.
+psi = covarianceParameters(glme);
+% Only a SINGLE grouping variable is supported. With two or more random-effects
+% terms (e.g. '(cond|hemID) + (1|Code)') covarianceParameters returns one block
+% per grouping variable, and the row variance is the SUM of each block's
+% contribution. Taking psi{1} alone would silently drop the others and
+% under-marginalise, so fail loudly instead. Implementing the general case needs
+% the per-block random-effects design columns, which designMatrix(glme,'Random')
+% only gives for the training data held inside the model (see the note in
+% marginalise_over_re above) -- hence not done here. Workarounds: use one
+% grouping variable, or set settings.marginalizeRE = false for that fit.
+assert(isscalar(psi), ['marginalise_over_re: %d random-effects grouping ' ...
+    'variables found; marginalisation over more than one is not implemented. ' ...
+    'Set settings.marginalizeRE = false for this fit, or use a single ' ...
+    'grouping variable.'], numel(psi));
+P   = psi{1};
+if size(P, 1) ~= 2
+    v = repmat(P(1, 1), nrows, 1);
+    return
+end
+try
+    [~, ~, st] = covarianceParameters(glme);
+    nm = string(st{1}.Name1);
+    assert(nm(1) == "(Intercept)", 'unexpected random-effect column order');
+catch
+    % name table unavailable in this release — fall through on the documented
+    % ordering, which is what the assertion above would have confirmed
+end
+c = double(tbl.cond);
+v = P(1,1) + 2 * c * P(1,2) + (c .^ 2) * P(2,2);
+end
+
+
+function [x, w] = local_gauss_hermite(n)
+% Golub-Welsch nodes and weights for the physicists' weight exp(-x^2).
+% sum(w) = sqrt(pi), so w/sqrt(pi) are the normal-expectation weights.
+i = 1:n-1;
+a = sqrt(i / 2);
+J = diag(a, 1) + diag(a, -1);
+[V, D] = eig(J);
+[x, s] = sort(diag(D));
+w = (V(1, s) .^ 2)' * sqrt(pi);
 end

@@ -1,5 +1,11 @@
-function colorcode_tracts_activation(im, v, vmax, flipmap)
-% colorcode_tracts_activation(im [, v [, vmax]])
+function colorcode_tracts_activation(im, v, vmax, flipmap, cmapName, gamma)
+% colorcode_tracts_activation(im [, v [, vmax [, flipmap [, cmapName [, gamma]]]]])
+%
+% gamma: exponent applied to v/vmax before colour lookup (default 0.6, lifts
+%        low values; Fig. 4). Use 1 for the linear mapping of Fig. 1.
+%
+% cmapName: 'apricot' (default), 'red' (cmap_pred_gray_red, Fig. 4 coefficients)
+%           or 'blue' (cmap_act_gray_blue, Fig. 4 fiber activation).
 %
 % If v is provided (10 values, activation in percent), segments are colored
 % by activation using a continuous colormap. vmax defines the activation
@@ -41,9 +47,14 @@ alpha_vals = linspace(0.6, 0.6, 10);
 % --- Activation colormap (100 steps) ---
 % (warm "apricot/terracotta" family)
 bg = [0.95 0.95 0.95];
-cmapAct = cmap_activation_apricot(100, bg);
-% cmapAct = cmap_pred_gray_red(100, bg,flipmap);
-% cmapAct = cmap_act_gray_blue(100, bg,flipmap);
+if nargin < 4 || isempty(flipmap), flipmap = 0; end
+if nargin < 5 || isempty(cmapName), cmapName = 'apricot'; end
+if nargin < 6 || isempty(gamma), gamma = 0.6; end
+switch lower(cmapName)
+    case 'red',  cmapAct = cmap_pred_gray_red(100, bg, flipmap);
+    case 'blue', cmapAct = cmap_act_gray_blue(100, bg, flipmap);
+    otherwise,   cmapAct = cmap_activation_apricot(100, bg);
+end
 
 if use_activation
     v = v(:);
@@ -65,7 +76,6 @@ for k = 1:10
 
         if use_activation
             % Map v(k) in [0..vmax] to [1..N]
-            gamma = 0.6;              % Gamma < 1, hebt niedrige Werte an
             t = (v(k) / vmax) ^ gamma;
             t = max(0, min(1, t)); % saturate > vmax
             idx = 1 + round(t * (size(cmapAct,1)-1));

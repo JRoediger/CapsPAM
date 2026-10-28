@@ -61,7 +61,16 @@ for k = 1:s.ncomp
     d.(['PCAtract_', num2str(k)]) = wPAMpca(:, k);
 end
 train = d(d.cond ~= s.train, :);
-glme  = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial');
+% FitMethod='Laplace' is required whenever a random-effects term is
+% present (the default MPL gives a pseudo-likelihood, so its
+% log-likelihood/AIC/BIC are not comparable and PL can fail to
+% converge on binary data). Mirrors run_looAnalysis.m.
+if s.hasRandomEffects
+    glme = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial', ...
+        'FitMethod', 'Laplace');
+else
+    glme = fitglme(train, s.fm, 'link', 'logit', 'distribution', 'Binomial');
+end
 
 %% 3. Extract fixed effects and map to manuscript row ordering
 C    = glme.Coefficients;                                     % MATLAB dataset
@@ -122,6 +131,33 @@ Tout.ci_lower  = round(T.ci_lower,  3);
 Tout.ci_upper  = round(T.ci_upper,  3);
 Tout.p_value   = p_str;   % replace numeric column with formatted string
 
+%% 4b. Random-effects covariance parameters, appended as extra rows (SE, z, p blank)
+% (cond|hemID): condition-specific random intercepts per hemisphere -> SD for
+% the intraoperative and postoperative condition and their correlation.
+if s.hasRandomEffects
+    [~, ~, reStats] = covarianceParameters(glme);
+    R = reStats{1};
+    reRows = {};
+    for i = 1:height(R)
+        if strcmp(char(R.Type(i)), 'std')
+            lab = local_re_label(char(R.Name1(i)));
+        else
+            lab = 'Correlation between hemisphere offset and hemisphere condition shift';
+        end
+        reRows(end+1, :) = {lab, round(R.Estimate(i), 3), NaN, NaN, "", round(R.Lower(i), 3), round(R.Upper(i), 3)}; %#ok<AGROW>
+    end
+    Tre = cell2table(reRows, 'VariableNames', Tout.Properties.VariableNames);
+    Tout = [Tout; Tre];
+    fprintf('\nRandom-effects covariance parameters (raw):\n'); disp(R);
+    s1 = R.Estimate(strcmp(R.Type, 'std') & strcmp(R.Name1, '(Intercept)'));
+    s2 = R.Estimate(strcmp(R.Type, 'std') & strcmp(R.Name1, 'cond'));
+    rho = R.Estimate(strcmp(R.Type, 'corr'));
+    if ~isempty(s1) && ~isempty(s2) && ~isempty(rho)
+        sPost = sqrt(s1^2 + s2^2 + 2*rho*s1*s2);
+        rIP   = (s1^2 + rho*s1*s2) / (s1*sPost);
+        fprintf('Implied postoperative between-hemisphere SD: %.3f; implied correlation of intraop and postop hemisphere offsets: %.3f\n', sPost, rIP);
+    end
+end
 fprintf('\n=== Supplementary Table 1: Joint GLM coefficients ===\n');
 disp(Tout);
 
@@ -132,6 +168,26 @@ csvPath  = fullfile(outDir, 'supp_table1_glm_coefficients.csv');
 if exist(xlsxPath, 'file'), delete(xlsxPath); end   % avoid appending to stale sheet
 writetable(Tout, xlsxPath);
 writetable(Tout, csvPath);
+
+% Text-only copies for pasting into Word from a German-locale Excel: every
+% number is pre-formatted as a string (dots kept), blanks for the
+% random-effects rows; CSV is semicolon-delimited so Excel does not re-parse.
+Ttxt = Tout;
+Ttxt.estimate  = local_fmt(Tout.estimate,  3);
+Ttxt.std_error = local_fmt(Tout.std_error, 3);
+Ttxt.z_value   = local_fmt(Tout.z_value,   2);
+Ttxt.ci_lower  = local_fmt(Tout.ci_lower,  3);
+Ttxt.ci_upper  = local_fmt(Tout.ci_upper,  3);
+Ttxt.p_value   = cellstr(Tout.p_value);
+Ttxt.ci_95 = strcat(Ttxt.ci_lower, {' to '}, Ttxt.ci_upper);
+Ttxt.ci_95(strcmp(Ttxt.ci_lower, '')) = {''};
+txtXlsx = fullfile(outDir, 'supp_table1_glm_coefficients_text.xlsx');
+txtCsv  = fullfile(outDir, 'supp_table1_glm_coefficients_text.csv');
+if exist(txtXlsx, 'file'), delete(txtXlsx); end
+writetable(Ttxt, txtXlsx);
+writetable(Ttxt, txtCsv, 'Delimiter', ';', 'QuoteStrings', true);
+fprintf('Wrote %s\n', txtXlsx);
+fprintf('Wrote %s\n', txtCsv);
 fprintf('Wrote %s\n', xlsxPath);
 fprintf('Wrote %s\n', csvPath);
 
@@ -142,8 +198,8 @@ fprintf('  Log-likelihood : %.2f\n', glme.LogLikelihood);
 fprintf('  AIC            : %.2f\n', glme.ModelCriterion.AIC);
 fprintf('  BIC            : %.2f\n', glme.ModelCriterion.BIC);
 
-if height(Tout) ~= 12
-    error('supp_table1: expected 12 rows, got %d.', height(Tout));
+if height(T) ~= 12
+    error('supp_table1: expected 12 fixed-effect rows, got %d.', height(T));
 end
 if glme.NumObservations ~= 7261
     warning('supp_table1: n = %d, does not match paper value 7261.', glme.NumObservations);
@@ -156,4 +212,24 @@ if ~isempty(exceed)
     end
 else
     fprintf('  All 12 terms p < 0.001 (matches manuscript Sec 3.3).\n');
+end
+
+%% ---- local functions ----
+function c = local_fmt(v, d)
+c = arrayfun(@(x) sprintf(['%.' num2str(d) 'f'], x), v, 'UniformOutput', false);
+c(isnan(v)) = {''};
+end
+
+function lab = local_re_label(nm)
+% (cond|hemID) with numeric cond: '(Intercept)' = random intercept in the
+% intraoperative condition, 'cond' = random slope of the condition effect
+% (postoperative minus intraoperative), both per hemisphere.  With a
+% categorical cond MATLAB would name the columns 'cond_0' / 'cond_1'.
+switch nm
+    case '(Intercept)', lab = 'Between-hemisphere SD of the baseline offset (intraoperative)';
+    case 'cond',        lab = 'Between-hemisphere SD of the condition shift (intraoperative to postoperative)';
+    case 'cond_0',      lab = 'Between-hemisphere SD of the baseline offset (intraoperative)';
+    case 'cond_1',      lab = 'Between-hemisphere SD of the baseline offset (postoperative)';
+    otherwise,          lab = nm;
+end
 end

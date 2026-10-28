@@ -1,4 +1,4 @@
-function ax2 = makeMesoSlice(im, zPlane, xLim, yLim)
+function ax2 = makeMesoSlice(im, zPlane, xLim, yLim, opts)
 % makeMesoSlice  Create a NEW 2D meso slice figure from a 3D scene.
 %
 % ax2 = makeMesoSlice(im, zPlane, xLim, yLim)
@@ -13,6 +13,17 @@ function ax2 = makeMesoSlice(im, zPlane, xLim, yLim)
 % REQUIREMENT: Image Processing Toolbox (imfill, bwboundaries, imdilate, imclose, strel)
 
 bg = [0.95 0.95 0.95];
+if nargin < 5 || isempty(opts), opts = struct(); end
+% opts.ActiveContactTag : Tag (or cellstr of Tags) of the active contact patch(es),
+%                         drawn last in opts.ActiveColor (default dark apricot)
+% opts.ActiveColor      : 1x3 RGB (default [0.66 0.37 0.24])
+% opts.ActiveEdgeColor  : 1x3 RGB (default [0.10 0.10 0.10])
+% opts.NoColorbar       : true to skip the discrete segment colorbar
+if ~isfield(opts,'ActiveContactTag'), opts.ActiveContactTag = {}; end
+if ~isfield(opts,'ActiveColor'),      opts.ActiveColor = [0.66 0.37 0.24]; end
+if ~isfield(opts,'ActiveEdgeColor'),  opts.ActiveEdgeColor = [0.10 0.10 0.10]; end
+if ~isfield(opts,'NoColorbar'),       opts.NoColorbar = false; end
+if ischar(opts.ActiveContactTag) || isstring(opts.ActiveContactTag), opts.ActiveContactTag = cellstr(opts.ActiveContactTag); end
 
 % -------------------- Resolve source axes --------------------
 if isa(im,'matlab.graphics.axis.Axes')
@@ -81,9 +92,18 @@ fillFromContourRaster(ax2, xI, yI, xLim, yLim, stIns);
 [xC,yC] = collectGroupContours(contactPatches, zPlane, xLim, yLim);
 fillFromContourRaster(ax2, xC, yC, xLim, yLim, stCon);
 
-% [xCa,yCa] = collectGroupContours(contactPatches(5:7), zPlane, xLim, yLim);
-% fillFromContourRaster(ax2, xC, yC, xLim, yLim, stCon); %% Color active contact
-% 
+% Active contact(s): drawn on top in a highlight colour
+if ~isempty(opts.ActiveContactTag)
+    isAct = ismember(string(arrayfun(@(p) string(p.Tag), Patches)), string(opts.ActiveContactTag));
+    if any(isAct)
+        stAct = stCon; stAct.FaceColor = opts.ActiveColor; stAct.EdgeColor = opts.ActiveEdgeColor;
+        [xCa,yCa] = collectGroupContours(Patches(isAct), zPlane, xLim, yLim);
+        if isempty(xCa), warning('makeMesoSlice:ActiveNotCut', 'Active contact %s is not cut by z = %.2f.', strjoin(opts.ActiveContactTag, ','), zPlane); end
+        fillFromContourRaster(ax2, xCa, yCa, xLim, yLim, stAct);
+    else
+        warning('makeMesoSlice:ActiveNotFound', 'No patch with Tag %s.', strjoin(opts.ActiveContactTag, ','));
+    end
+end
 
 
 % -------------------- Exclusion mask (STN + electrode) --------
@@ -107,7 +127,7 @@ plotFiberPointsUpsampled(ax2, fiberPatches, zPlane, xLim, yLim, ...
 % -------------------- Scale bar -------------------------------
 addScaleBar2D(ax2, 2, 'Location',"SW", 'Color',[0.1 0.1 0.1], 'LineWidth',1.5, 'FontSize',12);
 
-addDiscreteSegmentColorbar(ax2, srcAx, names, Patches);
+if ~opts.NoColorbar, addDiscreteSegmentColorbar(ax2, srcAx, names, Patches); end
 
 % =====================================================================
 % Helpers (nested for single-file portability)

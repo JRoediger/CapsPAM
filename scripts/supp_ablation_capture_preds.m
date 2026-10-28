@@ -17,6 +17,15 @@
 % (hemID, ClinAny binary, yhat probability) for AUC.
 % Ranking CIs are NOT needed here -- topBottomAccuracy_new already bootstraps
 % 5000 times resampling hemID groups, i.e. hemisphere-level clustering.
+%
+% NOTE (8 Oct 2026): the shipped .mat from this script was produced BEFORE
+% settings.marginalizeRE was added, i.e. with held-out predictions evaluated at
+% a random-effects vector of zero. That setting now defaults to TRUE, so a fresh
+% run of this script produces population-average probabilities instead. The
+% trajectory-level outputs (thresholds, and so COD, MAE and ranking) are
+% bit-identical either way; the row-level .flat probabilities are not, so Brier
+% and calibration computed from a fresh run will differ from the shipped file.
+% Set marginalizeRE = false explicitly to reproduce the shipped .mat exactly.
 
 clearvars -except SHARD; close all; clc;
 repoRoot = fullfile(fileparts(mfilename('fullpath')), '..');
@@ -94,7 +103,15 @@ specs = { ...
  'one_PAM',       [],        false, {'CSTtotal', CSTtotal}; ...
  'M0_amplitude',  [],        false, {}};
 if SHARD > 0
-    edges = {1:4, 5:8, 9:11};
+    % Shards 4 and 5 live in supp_ablation_capture_preds2.m, not here, so
+    % those slots are empty. Shard 6 re-runs spec 4 (log field) only: on
+    % 8 Oct 2026 two shard-1 processes ran concurrently and the slower one
+    % overwrote the complete 8-cell file with its own 7-cell state, losing
+    % seg_logfield_intraop. Writing it under its own SHARD number means no
+    % process can clobber another's output. Re-running postop too is
+    % deliberate: it is deterministic under rng(42) and reproduces the
+    % surviving shard-1 cell exactly, which is a free consistency check.
+    edges = {1:4, 5:8, 9:11, [], [], 4};
     specs = specs(edges{SHARD}, :);
     fprintf('SHARD %d -> %d specs\n', SHARD, size(specs,1));
 end
@@ -134,7 +151,7 @@ for s = 1:size(specs,1)
         catch ME
             fprintf('  FAILED %s %s: %s\n', nm, label, ME.message);
         end
-        save(fullfile(repoRoot, sprintf('supp_ablation_preds_shard%d.mat', SHARD)), 'P', '-v7.3');
+        save(fullfile(repoRoot, sprintf('supp_ablation_preds_mre_shard%d.mat', SHARD)), 'P', '-v7.3');
     end
 end
 fprintf('\n==== capture complete (shard %d) ====\n', SHARD);

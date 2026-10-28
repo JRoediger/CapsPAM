@@ -40,8 +40,15 @@
 %
 % Usage: matlab -batch "run('scripts/supp_wpd_truncation_bootstrap.m')"
 
-clearvars; close all; clc;
+clearvars -except SUFFIX; close all; clc;
 repoRoot = fullfile(fileparts(mfilename('fullpath')), '..');
+% SUFFIX selects the capture basis. '_mre' (default, CANONICAL): captures made
+% with settings.marginalizeRE = true (supp_wpd_truncation_preds_mre_shard*.mat,
+% 8 Oct). '' : the legacy 6 Oct captures at a random-effects vector of zero,
+% kept only for reproducing the pre-correction numbers. COD/MAE/ranking are
+% identical on both; only the (cond|hemID) cells' row-level AUC differs.
+if ~exist('SUFFIX','var'), SUFFIX = '_mre'; end
+fprintf('capture basis: ''%s''\n', SUFFIX);
 run(fullfile(repoRoot, 'setupPath'));
 rng(42, 'twister');
 B = 5000;
@@ -49,7 +56,7 @@ B = 5000;
 %% Load captured predictions
 P = struct();
 for k = 0:2
-    f = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_shard%d.mat', k));
+    f = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds%s_shard%d.mat', SUFFIX, k));
     if ~isfile(f), continue; end
     S = load(f); fn = fieldnames(S.P);
     for i = 1:numel(fn)
@@ -332,7 +339,7 @@ if ~isempty(RANK)
 else
     RANKT = table();
 end
-save(fullfile(repoRoot,'supp_wpd_truncation_bootstrap_results.mat'), ...
+save(fullfile(repoRoot,['supp_wpd_truncation_bootstrap_results' SUFFIX '.mat']), ...
     'boot', 'RES', 'RES2', 'MARGT', 'RANKT', 'B');
 fprintf('\n==== WP-D bootstrap complete (B=%d, hemisphere clusters) ====\n', B);
 

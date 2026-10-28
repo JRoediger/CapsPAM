@@ -65,13 +65,13 @@ SIGMA_GRID = [0.5 1 1.5 2];     % plausible per-electrode SDs for the RE=0 check
 %% ---- load every saved prediction cell -------------------------------------
 P = struct(); src = struct();
 for k = 1:5
-    f = fullfile(repoRoot, sprintf('supp_ablation_preds_shard%d.mat', k));
+    f = fullfile(repoRoot, sprintf('supp_ablation_preds_mre_shard%d.mat', k));
     if ~isfile(f), continue; end
     S = load(f); fn = fieldnames(S.P);
     for i = 1:numel(fn), P.(fn{i}) = S.P.(fn{i}); src.(fn{i}) = 'WP-A'; end
 end
 for k = 1:2
-    f = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_shard%d.mat', k));
+    f = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_mre_shard%d.mat', k));
     if ~isfile(f), continue; end
     S = load(f); fn = fieldnames(S.P);
     for i = 1:numel(fn)
@@ -86,7 +86,7 @@ fprintf('loaded %d prediction cells (%d WP-A, %d WP-D)\n', numel(cells), ...
 
 %% ---- per-cell calibration --------------------------------------------------
 cZL = 16*sqrt(3)/(15*pi);
-eps0 = 1e-6;
+eps0 = 1e-10;   % converged bound: slope stable for eps <= 1e-8, 1e-6 still moved intraop (0.967 vs 0.961)
 CAL = struct(); rows = {};
 for c = 1:numel(cells)
     nm = cells{c};

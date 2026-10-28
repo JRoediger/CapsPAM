@@ -12,7 +12,8 @@
 % No random effects: with train=1, training data has NO cond variation
 % (cond is constant = 0 throughout), so (cond|hemID) is not estimable --
 % definemdlfm.m already correctly drops the cond* fixed-effect prefix for
-% this reason; randomEffects is left at 'none' to match.
+% this reason. randomEffects is 'cond|hemID', which definemdlfm reduces to
+% (1|hemID) here because this is a single-cohort (intraop-only) fit.
 %
 % Ranking (topBottomAccuracy_new) is skipped: that metric needs postop
 % directional contacts (2-7), which don't exist in an intraop-only run --
@@ -34,7 +35,8 @@ settingsBase.ncomp    = 4;
 settingsBase.threshintp    = true;
 settingsBase.threshcorrect = true;
 settingsBase.train = 1;
-settingsBase.randomEffects = 'none';
+settingsBase.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 settingsBase.mdl.predictor = [{'Amplitude'}, arrayfun(@(k) sprintf('dist_%d', k), 1:10, 'UniformOutput', false)];
 
 s = definemdlfm(setfield(settingsBase, 'test', 1)); %#ok<SFLD>

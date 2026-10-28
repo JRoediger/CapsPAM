@@ -34,6 +34,15 @@
 % populations. That is the substance of the comparison, not a defect, but it
 % means the AUC contrast must be read as "AUC over this construction's own
 % risk set" rather than as a like-for-like difference.
+%
+% NOTE (8 Oct 2026): the shipped .mat from this script was produced BEFORE
+% settings.marginalizeRE was added, i.e. with held-out predictions evaluated at
+% a random-effects vector of zero. That setting now defaults to TRUE, so a fresh
+% run of this script produces population-average probabilities instead. The
+% trajectory-level outputs (thresholds, and so COD, MAE and ranking) are
+% bit-identical either way; the row-level .flat probabilities are not, so Brier
+% and calibration computed from a fresh run will differ from the shipped file.
+% Set marginalizeRE = false explicitly to reproduce the shipped .mat exactly.
 
 clearvars -except SHARD; close all; clc;
 repoRoot = fullfile(fileparts(mfilename('fullpath')), '..');
@@ -68,7 +77,7 @@ if SHARD > 0
 end
 reLevels = {'none', 'cond|hemID'};
 
-outFile = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_shard%d.mat', SHARD));
+outFile = fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_mre_shard%d.mat', SHARD));
 P = struct();
 
 for tr = truncLevels

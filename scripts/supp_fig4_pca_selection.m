@@ -81,8 +81,12 @@ writetable(stats, fullfile(outDir, 'supp_fig4_statistics.csv'));
 %% 5. Sanity checks
 i4 = find(k_vals == 4, 1);
 fprintf('\n--- Sanity at k = 4 ---\n');
-fprintf('  Intraop R²   = %5.1f%% (paper: 30.9%%)\n', R2_intra(i4)*100);
-fprintf('  Postop R²    = %5.1f%% (paper: 35.3%%)\n', R2_post(i4)*100);
+% Reference values are the REVISED primary model (train=2, (cond|hemID),
+% marginalizeRE): the originally published fixed-effects figures were
+% 30.9% / 35.3%. COD is read at p=0.5, a fixed point of the marginalisation,
+% so these do not depend on settings.marginalizeRE.
+fprintf('  Intraop R²   = %5.1f%% (primary model: 31.6%%)\n', R2_intra(i4)*100);
+fprintf('  Postop R²    = %5.1f%% (primary model: 38.3%%)\n', R2_post(i4)*100);
 fprintf('  Pooled R²    = %5.1f%%\n',                 R2(i4)*100);
 fprintf('  Cum. variance = %.1f%% (paper: ~98%%)\n',  cumvar(i4));
 

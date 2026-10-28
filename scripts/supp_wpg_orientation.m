@@ -44,7 +44,8 @@ settings.applypca = true;
 settings.ncomp    = 4;
 settings.SEtype = {"Kapsel", "(Kapsel)"};
 settings.truncate = false;
-settings.randomEffects = 'none';
+settings.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 settings.useemg = false;
 settings.train  = 2;
 settings.n.intra = 5054;

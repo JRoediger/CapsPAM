@@ -76,7 +76,7 @@ if SHARD == 4
         catch ME
             fprintf('  FAILED angle %s: %s\n', label, ME.message);
         end
-        save(fullfile(repoRoot,'supp_ablation_preds_shard4.mat'), 'P', '-v7.3');
+        save(fullfile(repoRoot,'supp_ablation_preds_mre_shard4.mat'), 'P', '-v7.3');
     end
 
     % --- PAM on homogeneous tissue ---
@@ -105,7 +105,7 @@ if SHARD == 4
         catch ME
             fprintf('  FAILED PAMhomog %s: %s\n', label, ME.message);
         end
-        save(fullfile(repoRoot,'supp_ablation_preds_shard4.mat'), 'P', '-v7.3');
+        save(fullfile(repoRoot,'supp_ablation_preds_mre_shard4.mat'), 'P', '-v7.3');
     end
 end
 
@@ -149,7 +149,7 @@ if SHARD == 5
             catch ME
                 fprintf('  FAILED %s %s: %s\n', specs{s,1}, label, ME.message);
             end
-            save(fullfile(repoRoot,'supp_ablation_preds_shard5.mat'), 'P', '-v7.3');
+            save(fullfile(repoRoot,'supp_ablation_preds_mre_shard5.mat'), 'P', '-v7.3');
         end
     end
 end

@@ -29,11 +29,21 @@
 %   run setupPath
 %   run scripts/run_all
 %
-% Expected output:
-%   Postop test  — AUC 0.97, COD 35.3%, MAE 0.59 mA
-%   Intraop test — AUC 0.95, COD 30.9%, MAE 0.84 mA
-%   Contact-level accuracy: 50% / 59% / 45% / 84%
+% Expected output, with the default settings below (the revision's primary
+% model, settings.randomEffects='cond|hemID'). Values in [brackets] are the
+% originally published fixed-effects numbers, reproducible by setting
+% settings.randomEffects='none':
+%   Postop test  — AUC 0.973 [0.97], COD 38.3% [35.3%], MAE 0.59 mA [0.59]
+%   Intraop test — AUC 0.946 [0.95], COD 31.6% [30.9%], MAE 0.83 mA [0.84]
+%   Contact-level accuracy, identifying the LOWEST-threshold (safest)
+%     contact, as all / dir / level / dir+level:
+%     54.5% / 59.1% / 45.5% / 86.4%   [50% / 59% / 45% / 84%]
 %   Back-projection: peak at CST segment VIII or IX
+%
+% The random-effects change leaves the interpretation intact: of the four
+% accuracies above two improve and two are identical, and no metric crosses
+% significance in either direction (level/bottom stays non-significant at
+% p=0.055 under both models).
 
 clearvars; close all; clc;
 
@@ -53,8 +63,8 @@ settings.pth_clindata  = fullfile(DATA_ROOT, 'Ephys', 'TMSi');
 %              IntraOP_PA_CC4_comb_<diam>.mat and PostOP_PA_CC4_comb_<diam>.mat
 settings.pth_pamdata   = fullfile(DATA_ROOT, 'KB_processed', 'PAM');
 
-%% 2. Fixed model settings (paper configuration — do not change)
-% CC=4: stimulation with a 4-contact (2+) bipolar capsule configuration
+%% 2. Fixed model settings (do not change except where noted below)
+% Cole-Cole-4 conductivity model
 settings.pamdata.CC        = 4;
 
 % OSS-DBS simulates axon activation at discrete diameters 2–10 µm.
@@ -92,15 +102,41 @@ settings.SEtype = {"Kapsel", "(Kapsel)"};
 %           and Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md.
 settings.truncate = false;
 
-% randomEffects: sensitivity analysis (revision). 'none' (default)
-%                reproduces the paper's fixed-effects-only primary model
-%                exactly. 'cond|hemID' is the recommended mixed-effects
-%                sensitivity analysis (condition-specific random effect
-%                per electrode); '1|hemID' is the simpler, not-recommended
-%                alternative that was found to mis-specify the postop
-%                cohort under pooled training. See src/utils/definemdlfm.m
-%                and Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md.
-settings.randomEffects = 'none';
+% randomEffects: 'cond|hemID' (DEFAULT since the revision) is the primary
+%                model: a condition-specific random intercept and slope per
+%                electrode, which answers the reviewers' point about the
+%                hierarchical structure of the data. 'none' reproduces the
+%                originally published fixed-effects-only model and is what
+%                the pre-revision numbers were computed with; '1|hemID' is
+%                the simpler alternative, found to mis-specify the postop
+%                cohort under pooled training, and is not recommended.
+%                Changing this rebases every headline number, so the
+%                Expected output above assumes the default.
+%                See src/utils/definemdlfm.m and
+%                Review/WP-B_WP-D_Analysis/WPB_WPD_Analysis_Summary.md.
+settings.randomEffects = 'cond|hemID';
+
+% marginalizeRE: correction added in the revision (WP-E). DEFAULT TRUE.
+%                With random effects present, predictions for held-out rows
+%                integrate the logistic over the fitted random-effects
+%                distribution (Gauss-Hermite) instead of evaluating it at
+%                ZERO. The zero-effect prediction gives the probability for
+%                an average electrode, which under a non-linear link is not
+%                the average probability across electrodes; it is the wrong
+%                quantity for a new patient and depresses the calibration
+%                slope (0.57 vs 0.91 postop).
+%                Thresholds, COD, MAE and contact ranking are EXACTLY
+%                unchanged -- measured bit-identical across all 32 ablation
+%                cells on 8 Oct 2026 (max |d threshold| = 0.000e+00).
+%                Pooled AUC shifts <1e-3 for PAM and up to 7e-3 for the
+%                amplitude-only baseline, because each fold marginalises
+%                with its own covariance; Brier and calibration are what
+%                move. Set false only to reproduce captures made before
+%                8 Oct 2026. ACTIVE here, since the default
+%                randomEffects='cond|hemID' fits random effects to
+%                integrate over. See
+%                src/modeling/run_looAnalysis.m (marginalise_over_re).
+settings.marginalizeRE = true;
 
 % useemg: switch from clinically observed thresholds to EMG-derived thresholds.
 %         false → paper configuration (clinical thresholds, filtered by SEtype).
@@ -183,17 +219,17 @@ fprintf('==========================================\n');
 fprintf('  PAPER METRICS SUMMARY\n');
 fprintf('==========================================\n');
 fprintf('\n  test=0 / postop  (train=both)\n');
-fprintf('  AUC : %.3f   [paper: 0.97]\n', stats_post.AUC);
-fprintf('  COD : %.1f%%  [paper: 35.3%%]\n', stats_post.R2 * 100);
-fprintf('  MAE : %.2f mA [paper: 0.59]\n',  stats_post.MAE);
+fprintf('  AUC : %.3f   [published: 0.97]\n', stats_post.AUC);
+fprintf('  COD : %.1f%%  [published: 35.3%%]\n', stats_post.R2 * 100);
+fprintf('  MAE : %.2f mA [published: 0.59]\n',  stats_post.MAE);
 fprintf('\n  test=1 / intraop (train=both)\n');
-fprintf('  AUC : %.3f   [paper: 0.95]\n', stats_intra.AUC);
-fprintf('  COD : %.1f%%  [paper: 30.9%%]\n', stats_intra.R2 * 100);
-fprintf('  MAE : %.2f mA [paper: 0.84]\n',  stats_intra.MAE);
+fprintf('  AUC : %.3f   [published: 0.95]\n', stats_intra.AUC);
+fprintf('  COD : %.1f%%  [published: 30.9%%]\n', stats_intra.R2 * 100);
+fprintf('  MAE : %.2f mA [published: 0.84]\n',  stats_intra.MAE);
 fprintf('\n  Contact-level accuracy (postop, n=1)\n');
-fprintf('  See res_post table above — paper: 50%%, 59%%, 45%%, 84%%\n');
+fprintf('  Safest-contact (bottom) accuracies in res_post above; expected 54.5%%, 59.1%%, 45.5%%, 86.4%%  [published: 50%%, 59%%, 45%%, 84%%]\n');
 fprintf('\n  Back-projection peak segment: %d\n', peakSeg);
-fprintf('  [paper: VIII or IX = 8 or 9]\n');
+fprintf('  [published: VIII or IX = 8 or 9]\n');
 fprintf('==========================================\n\n');
 
 %% 7. Fit threshold-calibration linear model on the full training set
@@ -234,8 +270,24 @@ trained_model.glme_cov        = glme_post.CoefficientCovariance;
 trained_model.pca_coeff       = pcainfo_post.coeff;       % 10 × ncomp loading matrix
 trained_model.pca_mu          = pcainfo_post.mu;          % 1 × 10 mean vector
 trained_model.cal_lm_coef     = cal_lm.Coefficients.Estimate(:);   % [intercept; slope]
+%   - re_cov / re_cov_names / marginalizeRE  — random-effects covariance of
+%     the (cond|hemID) term and the prediction convention. predict_core needs
+%     the covariance to integrate over a new patient's unknowable electrode
+%     deviation; without it, it would evaluate the random effect at zero and
+%     return the too-extreme probabilities that gave a calibration slope of
+%     0.57 instead of 0.91 (WP-E). Rows/cols follow covarianceParameters:
+%     [(Intercept), cond]. A 2x2 matrix carries no patient data.
+if s_post.hasRandomEffects
+    psi_post = covarianceParameters(glme_post);
+    trained_model.re_cov       = psi_post{1};
+    trained_model.re_cov_names = {'(Intercept)', 'cond'};
+else
+    trained_model.re_cov       = [];
+    trained_model.re_cov_names = {};
+end
+trained_model.marginalizeRE   = s_post.marginalizeRE;
 trained_model.metadata        = struct( ...
-    'model_version',      '1.1', ...
+    'model_version',      '1.2', ...
     'training_n_intraop', sum(ov_post.cond == 0), ...
     'training_n_postop',  sum(ov_post.cond == 1), ...
     'cohort',             'Charite Berlin', ...

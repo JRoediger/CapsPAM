@@ -61,9 +61,12 @@ else
 end
 
 %% 3. Primary-model sanity check vs. manuscript
-paper = struct('AUC_intraop', 0.95, 'AUC_postop', 0.97, ...
-               'COD_intraop', 30.9, 'COD_postop', 35.3, ...
-               'MAE_intraop', 0.84, 'MAE_postop', 0.59);
+% Revised primary model (train=2, (cond|hemID), marginalizeRE=true; run_all.m
+% header). The originally published fixed-effects values were 0.95 / 0.97,
+% 30.9 / 35.3, 0.84 / 0.59.
+paper = struct('AUC_intraop', 0.946, 'AUC_postop', 0.973, ...
+               'COD_intraop', 31.6, 'COD_postop', 38.3, ...
+               'MAE_intraop', 0.83, 'MAE_postop', 0.59);
 fprintf('\n--- Primary-model sanity check (|Δ| > 0.01 halts) ---\n');
 check_pair('AUC_intraop',  results.primary.AUC_intraop, paper.AUC_intraop,  0.01);
 check_pair('AUC_postop',   results.primary.AUC_postop,  paper.AUC_postop,   0.01);
@@ -234,7 +237,28 @@ for test_val = arms(:)'
     s.test  = test_val;
     s       = definemdlfm(s);                         % rebuild formula
     if random_code
+        % Append a patient-level intercept ON TOP of whatever random-effects
+        % term definemdlfm already added (since the revision that is the
+        % primary '(cond|hemID)', so the formula becomes
+        % '(cond|hemID) + (1|Code)' -- the nested structure WP-B tested).
+        %
+        % Two things have to be set by hand because definemdlfm did not add
+        % this term and therefore knows nothing about it:
+        %  - hasRandomEffects: without it run_looAnalysis would fit WITHOUT
+        %    FitMethod='Laplace' (invalid likelihood) and predict WITHOUT
+        %    'Conditional', false (errors or misbehaves on a held-out
+        %    patient's unseen Code level). This was wrong before the default
+        %    flipped to '(cond|hemID)', which masked it.
+        %  - marginalizeRE: marginalise_over_re supports only ONE grouping
+        %    variable and now asserts on more, so the Gauss-Hermite step is
+        %    switched off for this variant. Predictions therefore use the
+        %    zero-random-effect ('Conditional', false) basis. That is the
+        %    pre-WP-E behaviour and is acceptable here because this variant is
+        %    an internal robustness check on the random-effects STRUCTURE, not
+        %    a source of reported probabilities, Brier scores or calibration.
         s.fm = [s.fm, ' + (1|Code)'];
+        s.hasRandomEffects = true;
+        s.marginalizeRE    = false;
     end
 
     d_iter  = data.d;   ov_iter = data.ov;

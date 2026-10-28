@@ -66,12 +66,18 @@ run setupPath
 run scripts/run_all
 ```
 
-Expected output (paper metrics):
+Expected output. The default model is the revision's primary specification,
+a condition-specific random effect per electrode
+(`settings.randomEffects = 'cond|hemID'`). The originally published
+fixed-effects numbers are shown alongside and are reproduced exactly by
+setting `settings.randomEffects = 'none'`.
 
 | Test set | AUC | COD (%) | MAE (mA) |
 |---|---|---|---|
-| Postop  | 0.97 | 35.3 | 0.59 |
-| Intraop | 0.95 | 30.9 | 0.84 |
+| Postop  | 0.973 | 38.3 | 0.59 |
+| Intraop | 0.946 | 31.6 | 0.83 |
+| *Postop, as published* | *0.97* | *35.3* | *0.59* |
+| *Intraop, as published* | *0.95* | *30.9* | *0.84* |
 
 Each `scripts/supp_*.m` reproduces the corresponding supplementary item independently.
 

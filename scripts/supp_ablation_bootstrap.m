@@ -31,8 +31,11 @@ rng(42, 'twister');
 B = 5000;
 
 P = struct();
-for k = 1:5
-    f = fullfile(repoRoot, sprintf('supp_ablation_preds_shard%d.mat', k));
+% Shard 6 holds the re-capture of seg_logfield_intraop (see the shard-6 note
+% in supp_ablation_capture_preds.m). Later shards overwrite earlier ones on
+% name collision, which is safe: every cell is deterministic under rng(42).
+for k = 1:6
+    f = fullfile(repoRoot, sprintf('supp_ablation_preds_mre_shard%d.mat', k));
     if ~isfile(f), continue; end
     S = load(f); fn = fieldnames(S.P);
     for i = 1:numel(fn), P.(fn{i}) = S.P.(fn{i}); end
@@ -130,7 +133,17 @@ for f = 1:numel(fams)
     if strcmp(fams{f},'PAM'), continue; end
     contrasts = [contrasts; {'seg_PAM', sprintf('seg_%s',fams{f}), 'incremental'}]; %#ok<AGROW>
 end
-contrasts = [contrasts; {'seg_PAM','M0_amplitude','floor'}];
+% floor: EVERY model against amplitude-only, not just PAM. The manuscript
+% states that whole-PLIC descriptors exceed the amplitude floor only
+% marginally while every segmented model exceeds it clearly; both claims
+% need their own paired contrast. AUC only -- M0 assigns one threshold per
+% electrode so it has no COD/MAE, which the metric loop below enforces by
+% skipping m>1 whenever either side is M0.
+for f = 1:numel(fams)
+    contrasts = [contrasts; {sprintf('seg_%s',fams{f}), 'M0_amplitude', 'floor'}]; %#ok<AGROW>
+    contrasts = [contrasts; {sprintf('one_%s',fams{f}), 'M0_amplitude', 'floor'}]; %#ok<AGROW>
+end
+contrasts = [contrasts; {'seg_angle','M0_amplitude','floor'}];
 % angle rung (R2-3 names orientation explicitly)
 contrasts = [contrasts; {'seg_PAM','seg_angle','incremental'}];
 % heterogeneous (SPM, primary) minus homogeneous, within each family
@@ -173,7 +186,7 @@ for coh = ["postop","intraop"]
 end
 RES = cell2table(res, 'VariableNames', {'cohort','type','modelA','modelB','metric', ...
     'delta','pct_lo','pct_hi','bca_lo','bca_hi','p'});
-save(fullfile(repoRoot,'supp_ablation_bootstrap_results.mat'), 'boot', 'RES', 'B');
+save(fullfile(repoRoot,'supp_ablation_bootstrap_results_mre.mat'), 'boot', 'RES', 'B');
 fprintf('\n==== bootstrap complete (B=%d, hemisphere clusters) ====\n', B);
 
 %% ---- local functions (must sit at the end of a MATLAB script) ----

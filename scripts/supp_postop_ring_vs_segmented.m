@@ -45,7 +45,8 @@ base.threshintp = true; base.threshcorrect = true;
 base.applypca = true; base.ncomp = 4;
 base.SEtype = {"Kapsel", "(Kapsel)"};
 base.truncate = false; base.useemg = false;
-base.randomEffects = 'none';
+base.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 base.train = 0; base.test = 0;
 base.n.intra = 5054; base.n.post = 2576;
 base.mdl.predictor = [{'Amplitude'}, arrayfun(@(i) sprintf('CSTd_%d',i),1:10,'UniformOutput',false)];

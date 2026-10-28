@@ -47,7 +47,8 @@ settingsBase.useemg = false;
 settingsBase.n.intra = 5054;
 settingsBase.n.post  = 2576;
 settingsBase.train = 1;
-settingsBase.randomEffects = 'none';
+settingsBase.randomEffects = 'cond|hemID';   % primary model; definemdlfm degrades this to (1|hemID)
+% on single-cohort runs, where cond has no within-cluster contrast.
 settingsBase.mdl.predictor = [{'Amplitude'}, arrayfun(@(i) sprintf('CSTd_%d', i), 1:10, 'UniformOutput', false)];
 
 s_intra1 = definemdlfm(setfield(settingsBase, 'test', 1)); %#ok<SFLD>

@@ -4,7 +4,8 @@ function [prob, threshold] = predict_core(wPAM, amplitude, model, cond)
 %   Applies the saved PCA transform and the trained logistic model to a new
 %   diameter-weighted PAM profile.  This is the inference path for a patient
 %   not seen during training and mirrors what run_looAnalysis does inside
-%   each LOOCV fold for the test patient.
+%   each LOOCV fold for the test patient — including, since model v1.2, the
+%   integration over the random effect described below.
 %
 %   ── Compact model schema ─────────────────────────────────────────────
 %   trained_model.mat is stored in a compact form that does NOT embed the
@@ -20,6 +21,30 @@ function [prob, threshold] = predict_core(wPAM, amplitude, model, cond)
 %     model.pca_mu          (1 × 10)     PCA mean vector
 %     model.cal_lm_coef     (2 × 1)  [intercept; slope] of the threshold
 %                                    calibration linear model (optional)
+%     model.re_cov          (2 × 2)  covariance of the (cond|hemID) random
+%                                    effect, rows/cols [(Intercept), cond]
+%                                    (v1.2+; optional)
+%     model.marginalizeRE   logical  prediction convention (v1.2+; optional,
+%                                    treated as true when re_cov is present)
+%
+%   ── Integrating over the random effect ───────────────────────────────
+%   The primary model carries a condition-specific random effect per
+%   electrode.  For a new patient that effect is unknowable, so the
+%   probability reported is the AVERAGE over its fitted distribution, not
+%   the probability for an electrode whose effect happens to be zero.  Under
+%   a logistic link those differ: the zero-effect curve is steeper, and
+%   reporting it gives probabilities that are systematically too extreme
+%   (calibration slope 0.57 instead of 0.91; see the paper's Suppl. Fig. 7).
+%   The integral is evaluated by 40-node Gauss–Hermite quadrature against the
+%   per-condition variance  Psi11 + 2*cond*Psi12 + cond^2*Psi22.  This is the
+%   same computation as marginalise_over_re in run_looAnalysis.
+%
+%   The THRESHOLD is unaffected: it is read where the probability crosses
+%   0.5, which is a fixed point of the transform, and interp_threshold below
+%   recomputes the crossing from the fixed-effect coefficients regardless.
+%
+%   A model file without re_cov (v1.1 and earlier) falls back to the
+%   zero-effect prediction with a warning.
 %
 %   ── Threshold calibration ────────────────────────────────────────────
 %   When wPAM has the standard 14-row layout (0.5..7 mA in 0.5 mA steps) AND
@@ -49,7 +74,26 @@ pam_pc = bsxfun(@minus, wPAM, model.pca_mu) * model.pca_coeff;
 % the linear predictor.
 X    = build_design(model.glme_coef_names, cond, amplitude, pam_pc);
 eta  = X * model.glme_coef;
-prob = 1 ./ (1 + exp(-eta));
+
+% Probability: integrate over the electrode random effect when the model
+% carries its covariance (v1.2+); otherwise fall back to the zero-effect
+% prediction, which is too extreme (see header).
+use_marg = isfield(model, 're_cov') && ~isempty(model.re_cov) && ...
+           (~isfield(model, 'marginalizeRE') || model.marginalizeRE);
+if use_marg
+    P = model.re_cov;
+    c = double(cond);
+    v = P(1,1) + 2*c*P(1,2) + c^2*P(2,2);     % variance of b0 + b1*cond
+    prob = marginalise_eta(eta, v);
+else
+    if ~isfield(model, 're_cov') || isempty(model.re_cov)
+        warning('predict_core:noRandomEffectCov', ...
+            ['trained_model has no random-effects covariance (pre-v1.2); ' ...
+             'probabilities are evaluated at a zero random effect and will be ' ...
+             'too extreme. Thresholds are unaffected.']);
+    end
+    prob = 1 ./ (1 + exp(-eta));
+end
 
 % Threshold: predictor-space interpolation + cal_lm if standard 14-row grid,
 % otherwise raw probability-space crossing.
@@ -137,4 +181,31 @@ prob_interp = 1 ./ (1 + exp(-eta_interp));
 
 [~, pind]   = min(abs(prob_interp - t));
 thresh_raw  = amps_interp(pind);
+end
+
+
+function p = marginalise_eta(eta, v)
+% Population-average probability  E_b[ logistic(eta + b) ],  b ~ N(0, v),
+% by 40-node Gauss–Hermite quadrature.  Identical to run_looAnalysis's
+% marginalise_over_re so that CapsulePredictor and the paper's LOOCV
+% predictions are on the same basis.
+[x, w] = gauss_hermite(40);
+sd = sqrt(max(v, 0));
+p  = zeros(size(eta));
+for k = 1:numel(x)
+    p = p + (w(k) / sqrt(pi)) * (1 ./ (1 + exp(-(eta + sqrt(2) * sd * x(k)))));
+end
+p = min(max(p, 0), 1);
+end
+
+
+function [x, w] = gauss_hermite(n)
+% Golub–Welsch nodes and weights for the physicists' weight exp(-x^2);
+% sum(w) = sqrt(pi), so w/sqrt(pi) are the normal-expectation weights.
+i = 1:n-1;
+a = sqrt(i / 2);
+J = diag(a, 1) + diag(a, -1);
+[V, D] = eig(J);
+[x, s] = sort(diag(D));
+w = (V(1, s) .^ 2)' * sqrt(pi);
 end

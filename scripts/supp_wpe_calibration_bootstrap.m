@@ -39,14 +39,14 @@ B = 5000;
 %% ---- load prediction cells -------------------------------------------------
 P = struct();
 for k = 1:5
-    f = fullfile(repoRoot, sprintf('supp_ablation_preds_shard%d.mat', k));
+    f = fullfile(repoRoot, sprintf('supp_ablation_preds_mre_shard%d.mat', k));
     if ~isfile(f), continue; end
     S = load(f); fn = fieldnames(S.P);
     for i = 1:numel(fn), P.(fn{i}) = S.P.(fn{i}); end
 end
 Wraw = struct();
 for k = 1:2
-    S = load(fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_shard%d.mat', k)));
+    S = load(fullfile(repoRoot, sprintf('supp_wpd_truncation_preds_mre_shard%d.mat', k)));
     fn = fieldnames(S.P);
     for i = 1:numel(fn)
         Wraw.(fn{i}) = S.P.(fn{i});
@@ -205,7 +205,7 @@ function v = local_metrics(y, p)
 % than fitglm: it is evaluated 5000 times per cell plus a jackknife, and
 % fitglm's per-call overhead dominates by two orders of magnitude. Verified to
 % match fitglm's estimates to 1e-9 on the point-estimate cells.
-eps0 = 1e-6;
+eps0 = 1e-10;   % converged bound: slope stable for eps <= 1e-8, 1e-6 still moved intraop (0.967 vs 0.961)
 pc = min(max(p, eps0), 1 - eps0);
 lp = log(pc ./ (1 - pc));
 v = nan(1, 4);
