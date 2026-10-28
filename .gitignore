@@ -59,3 +59,6 @@ reference_data/*
 # Firmin et al. 2014 axon-diameter histogram — literature-derived
 # reference data, public-domain summary; required for ApplyDiamWeightPAM.
 !reference_data/FirminLilacHistogram.mat
+# CapsulePredictor 2.0 model exports (scripts/export_models_for_capsulepredictor.m);
+# compact fixed effects + covariances + PCA basis, no patient data.
+!models/*.mat
