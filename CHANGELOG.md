@@ -41,8 +41,8 @@ Repository cleanup (Stage B, 28 Oct 2026):
 - Fig. 2 inset intervals are computed from the bootstrap instead of being
   hard-coded.
 - Interactive figure drivers (Fig. 1, Fig. 3a, Suppl. Fig. 7) added under
-  `scripts/figures/_interactive/`; superseded exploratory scripts moved to
-  `scripts/_superseded/`; diagnostic probes and unused functions removed.
+  `scripts/figures/_interactive/`; 37 superseded exploratory scripts, 8 diagnostic probes and 10 unused
+  functions removed (they remain in the git history before this release).
 - `docs/REPRODUCING.md` added; README rewritten.
 
 ## 1.0.0 (6 May 2026) — initial release

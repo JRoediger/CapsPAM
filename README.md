@@ -21,7 +21,6 @@ The user-facing toolbox that applies the trained models to new Lead-DBS patient 
 | `scripts/captures/`, `scripts/bootstrap/` | out-of-fold predictions of every model specification and the hemisphere-cluster bootstrap (B = 5000, BCa) behind every confidence interval |
 | `scripts/figures/`, `scripts/tables/`, `scripts/sensitivity/` | one script per figure, table and sensitivity analysis, named by the item number of the revised manuscript (`fig2_panels.m`, `fig4_ablation.m`, `fig5_mapping.m`, `suppfig3_agreement.m`, `supptable2_ablation.m`, ...) |
 | `scripts/figures/_interactive/` | drivers of the scene figures (Fig. 1, Fig. 3a, Suppl. Fig. 7) that require an open Lead-DBS session |
-| `scripts/_superseded/` | exploratory scripts of the revision whose results are not reported (kept for the record, not on the path) |
 | `src/` | library: PCA, GLME fitting and LOOCV, axon-diameter weighting, threshold interpolation, metrics, back-projection, feature helpers, figure helpers |
 | `config/data_paths.m` | the only place with machine-specific data locations |
 | `models/trained_model.mat` | fitted GLME (fixed effects, covariance, random-effect covariance), PCA loadings, threshold calibration, metadata; no patient data |
@@ -94,7 +93,6 @@ scripts/bootstrap/             hemisphere-cluster bootstrap, pairwise contrasts,
 scripts/figures/               fig2_panels, fig4_ablation, fig5_mapping(+_slices), suppfig2..suppfig8
 scripts/tables/                table1_demographics, supptable1_glm_coefficients, supptable2_ablation, supptable3_sensitivity_export
 scripts/sensitivity/           censoring counts, dysarthria frequency, patient-level random intercept, observed-steps check
-scripts/_superseded/           exploratory scripts not reported in the paper (not on the path)
 src/{modeling,prediction,evaluation,mapping,figures,utils}/
 models/                        trained_model.mat, CapsulePredictor exports
 reference_data/                Firmin histogram (shipped); cohort files placed here after the DTA (ignored)
