@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased, October 2026) — manuscript revision
+## 1.1.0 (2026-10-29) — manuscript revision
 
 Analysis additions for the revised manuscript (npj Digital Medicine, major revision):
 
