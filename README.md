@@ -61,7 +61,7 @@ The inference path is `src/prediction/predict_core.m`; `tests/verify_trained_mod
 Requirements:
 
 1. **MATLAB R2024a** or later with the Statistics and Machine Learning Toolbox. The feature-extraction and slice-rendering scripts additionally need **Lead-DBS v3** (develop branch) on the path and SPM12 (installed with Lead-DBS); the Image Processing and Signal Processing Toolboxes are pulled in through Lead-DBS.
-2. **The cohort data**, which are not redistributed (see Data availability). After the data transfer, set the locations in `config/data_paths.m`. The primary pipeline and all table and figure scripts need only the pre-computed PAM tables and the clinical research forms under `DATA_ROOT` plus three small files in `reference_data/` (`PatTable_intraop.mat`, `IntravsPostLokas_all.mat`, `cohort_sex.csv`; `PatOverview_final.mat`, `postop_cohort_filter.txt`, `manual_threshold_overrides.csv` are optional auxiliaries delivered with the data).
+2. **The cohort data**, which are not redistributed (see Data availability). After the data transfer, set the locations in `config/data_paths.m`. The primary pipeline and all table and figure scripts need only the pre-computed PAM tables and the clinical research forms under `DATA_ROOT` plus two small files in `reference_data/` (`PatTable_intraop.mat`, `IntravsPostLokas_all.mat`; `PatOverview_final.mat`, `postop_cohort_filter.txt`, `manual_threshold_overrides.csv` are optional auxiliaries delivered with the data).
 
 Then, from the repository root:
 
@@ -91,7 +91,7 @@ scripts/features/              distance, VTA, electric-field and rotation featur
 scripts/captures/              out-of-fold predictions per model specification (shards)
 scripts/bootstrap/             hemisphere-cluster bootstrap, pairwise contrasts, ranking CIs, calibration CIs
 scripts/figures/               fig2_panels, fig4_ablation, fig5_mapping(+_slices), suppfig2..suppfig8
-scripts/tables/                table1_demographics, supptable1_glm_coefficients, supptable2_ablation, supptable3_sensitivity_export
+scripts/tables/                supptable1_glm_coefficients, supptable2_ablation, supptable3_sensitivity_export
 scripts/sensitivity/           censoring counts, dysarthria frequency, patient-level random intercept, observed-steps check
 src/{modeling,prediction,evaluation,mapping,figures,utils}/
 models/                        trained_model.mat, CapsulePredictor exports

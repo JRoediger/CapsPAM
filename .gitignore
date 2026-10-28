@@ -40,8 +40,7 @@ Thumbs.db
 *.xlsx
 *.csv
 
-# Auxiliary cohort files (provided via DTA — never commit). This includes
-# reference_data/cohort_sex.csv (pseudonymous code -> sex, Table 1).
+# Auxiliary cohort files (provided via DTA — never commit).
 # Deny-by-default: everything under reference_data/ is excluded and the one
 # shipped file is re-included at the bottom. Enumerating files here instead
 # would mean any newly added patient file leaks unless someone remembers to

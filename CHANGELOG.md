@@ -34,10 +34,8 @@ Repository cleanup (Stage B, 28 Oct 2026):
 - Two producers that existed only as interactive commands added as scripts:
   `scripts/bootstrap/ablation_pairwise_matrix.m` (Fig. 4, Suppl. Table 2b)
   and `scripts/bootstrap/ranking_all_modes.m` (Results 2.5).
-- Table 1 script (`scripts/tables/table1_demographics.m`) reads sex from a
-  pseudonymous `reference_data/cohort_sex.csv` instead of a spreadsheet with
-  names; adds the UPDRS-III rows; excludes censored sites from the threshold
-  mean.
+- The Table 1 (cohort characteristics) script is not part of the release:
+  it depends on clinical records that are not redistributed.
 - Fig. 2 inset intervals are computed from the bootstrap instead of being
   hard-coded.
 - Interactive figure drivers (Fig. 1, Fig. 3a, Suppl. Fig. 7) added under

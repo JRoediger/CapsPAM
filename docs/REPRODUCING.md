@@ -60,10 +60,12 @@ the censoring counts and the ranking analyses.
 
 | Script | Output (`results/...`) | Paper item |
 |---|---|---|
-| `scripts/tables/table1_demographics.m` | `table1_demographics/table1_demographics.{xlsx,csv}` | Table 1 (data rows) |
 | `scripts/tables/supptable1_glm_coefficients.m` | `supptable1_glm_coefficients/*.csv` | Suppl. Table 1 |
 | `scripts/tables/supptable2_ablation.m` | `supptable2_ablation/supptable2_ablation.csv` | Suppl. Table 2a and 2b, Results 2.6 |
 | `scripts/tables/supptable3_sensitivity_export.m` | `supptable3_sensitivity/supptable3_formatted.csv` | Suppl. Table 3, Results 2.7 |
+
+Table 1 (cohort characteristics) is compiled from the clinical records, which
+are not redistributed; no script for it ships with the repository.
 
 ## 6. Figures
 

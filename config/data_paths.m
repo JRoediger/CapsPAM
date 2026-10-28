@@ -23,7 +23,6 @@ P = struct();
 %   Ephys/TMSi/<code>/     CRF_<code>.xlsx (postoperative clinical research forms)
 %   Efields/               EFields_SPM/, EFields_synthseg/, EFields_homogeneous_16082026/
 %   AysuTract/             PLIC segment files (Sahin_CST)
-%   ICPAM_EphysData_SDrive/ALL_Overview_Of_patients.xlsx (Table 1 demographics)
 P.DATA_ROOT = 'F:\IC-PAM\OGER_Analyse\Data';
 
 % Lead-DBS BIDS derivatives of the postoperative cohort (reconstructions,
