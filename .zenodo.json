@@ -1,6 +1,6 @@
 {
   "title": "CapsPAM: Analysis code for biophysical modeling of corticospinal tract activation in subthalamic deep brain stimulation",
-  "description": "MATLAB analysis pipeline accompanying Roediger et al., npj Digital Medicine (under review). Implements pathway activation modeling of the posterior limb of the internal capsule, PCA + GLM training, leave-one-patient-out cross-validation, anatomical back-projection mapping, and the supplementary analyses reported in the paper. Ships the trained model weights (trained_model.mat) for inspection. The user-facing application toolbox built on this trained model is released separately as CapsulePredictor (DOI 10.5281/zenodo.20025107).",
+  "description": "MATLAB analysis pipeline accompanying Roediger et al., npj Digital Medicine (under review). Implements pathway activation modeling of the posterior limb of the internal capsule, PCA + GLM training, leave-one-patient-out cross-validation, anatomical back-projection mapping, and the supplementary analyses reported in the paper. Ships the trained model weights (models/trained_model.mat) and the compact per-feature-set exports used by CapsulePredictor 2.0. Version 1.1.0 adds the mixed-effects primary model, the ablation analysis, cluster bootstrap, calibration and sensitivity analyses of the revised manuscript. The user-facing application toolbox built on this trained model is released separately as CapsulePredictor (DOI 10.5281/zenodo.20025107).",
   "creators": [
     {"name": "Roediger, Jan", "affiliation": "Charité – Universitätsmedizin Berlin"},
     {"name": "Butenko, Konstantin", "affiliation": "University of Rostock"},
@@ -24,7 +24,7 @@
   ],
   "license": "PolyForm-Noncommercial-1.0.0",
   "upload_type": "software",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "related_identifiers": [
     {
       "identifier": "10.5281/zenodo.20025107",
