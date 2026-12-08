@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 (2026-12-08) — publication release
+
+Release accompanying the published article (npj Digital Medicine, 2026,
+https://doi.org/10.1038/s41746-026-03640-z). No changes to analyses, models or results.
+
+- Interactive figure scripts (`scripts/figures/_interactive/`): a pseudonymous
+  subject code replaced by the placeholder `<SUBJECT>`, completing the change
+  of 1.1.0 (the code has also been removed from the repository history).
+- Citation metadata: article DOI, publication status, author order as in the
+  published article.
+
 ## 1.1.0 (2026-10-29) — manuscript revision
 
 Analysis additions for the revised manuscript (npj Digital Medicine, major revision):

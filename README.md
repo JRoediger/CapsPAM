@@ -3,8 +3,8 @@
 Analysis code for:
 
 > **Biophysical modeling of corticospinal tract activation predicts motor contractions in subthalamic deep brain stimulation**
-> Roediger J, Butenko K, Krämer AP, Sahin IA, Behnke JK, Oxenford S, Schikora J, Perales M, Tuncer MS, Picht T, Al-Fatly B, Dembek TA, Schneider GH, Kühn AA.
-> *npj Digital Medicine*, 2026 (under review, revised version).
+> Roediger J, Butenko K, Krämer AP, Sahin IA, Behnke JK, Oxenford S, Schikora J, Perales M, Tuncer MS, Picht T, Al-Fatly B, Schneider GH, Dembek TA, Kühn AA.
+> *npj Digital Medicine*, 2026. https://doi.org/10.1038/s41746-026-03640-z
 
 MATLAB pipeline of the hybrid biophysical-statistical framework that predicts the probability of stimulation-induced motor contractions in subthalamic deep brain stimulation: OSS-DBS pathway activation modeling of the posterior limb of the internal capsule (PLIC), divided into ten segments, feeds a logistic generalized linear mixed-effects model (GLME) on principal components of the segment activation profiles, evaluated by leave-one-patient-out cross-validation.
 
@@ -24,7 +24,7 @@ The user-facing toolbox that applies the trained models to new Lead-DBS patient 
 | `src/` | library: PCA, GLME fitting and LOOCV, axon-diameter weighting, threshold interpolation, metrics, back-projection, feature helpers, figure helpers |
 | `config/data_paths.m` | the only place with machine-specific data locations |
 | `models/trained_model.mat` | fitted GLME (fixed effects, covariance, random-effect covariance), PCA loadings, threshold calibration, metadata; no patient data |
-| `models/{pam,vta,efield,distance}.mat` | compact per-feature-set exports for CapsulePredictor 0.2 (`scripts/main/export_models_for_capsulepredictor.m`) |
+| `models/{pam,vta,efield,distance}.mat` | compact per-feature-set exports for CapsulePredictor (0.2 and later; `scripts/main/export_models_for_capsulepredictor.m`) |
 | `reference_data/FirminLilacHistogram.mat` | axon-diameter distribution (Firmin et al. 2014, *J Neurophysiol*) used for diameter weighting |
 | `tests/` | `verify_trained_model_marginalisation.m` (inference path), `test_paper_numbers.m` (headline numbers against the manuscript) |
 | `docs/REPRODUCING.md` | run order, runtimes, data requirements |
@@ -112,7 +112,7 @@ This repository contains research analysis code, not a clinical-application tool
 
 If you use this code or the trained model, please cite the accompanying paper:
 
-> Roediger J, Butenko K, Krämer AP, Sahin IA, Behnke JK, Oxenford S, Schikora J, Perales M, Tuncer MS, Picht T, Al-Fatly B, Dembek TA, Schneider GH, Kühn AA. Biophysical modeling of corticospinal tract activation predicts motor contractions in subthalamic deep brain stimulation. *npj Digital Medicine*, 2026 (under review).
+> Roediger J, Butenko K, Krämer AP, Sahin IA, Behnke JK, Oxenford S, Schikora J, Perales M, Tuncer MS, Picht T, Al-Fatly B, Schneider GH, Dembek TA, Kühn AA. Biophysical modeling of corticospinal tract activation predicts motor contractions in subthalamic deep brain stimulation. *npj Digital Medicine*, 2026. https://doi.org/10.1038/s41746-026-03640-z
 
 Machine-readable citation metadata is provided in `CITATION.cff`.
 
