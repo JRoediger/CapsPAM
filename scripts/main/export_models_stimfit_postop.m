@@ -14,7 +14,9 @@
 % Decided 2026-10-29 (Jan): all StimFit-facing models postop-only; CapsulePredictor hosts every
 % model option and StimFit selects one by name.
 %
-% Inputs : results/checkpoints/supp_vta_fibermax_sfgrid_spm_postop_regen.mat (template features with
+% Inputs : results/checkpoints/supp_vta_fibermax_sflib_spm_postop.mat (FEATURES = 'sflib_spm', default: features
+%          read from each patient's StimFit library), or, FEATURES = 'sfgrid_spm_regen', the October features
+%          results/checkpoints/supp_vta_fibermax_sfgrid_spm_postop_regen.mat (template features with
 %          one patient's SPM fields regenerated on its current reconstruction, see
 %          scripts/homogeneous/route2_postop_only_efield_vta.m; falls back to the paper-export
 %          checkpoint with a warning), supp_vta_fibermax_spm_intraop.mat (row filler
@@ -23,7 +25,15 @@
 % Output : models/stimfit_postop/<name>.mat + SHA256SUMS; optional copy to CP_MODELS_DIR (its
 %          SHA256SUMS keeps the lines of the other models still present there).
 
-clearvars -except CP_MODELS_DIR; close all; clc;
+% Feature source (FEATURES, kept by clearvars like CP_MODELS_DIR):
+%   'sflib_spm' (default since 2026-12-15): supp_vta_fibermax_sflib_spm_postop.mat, per-fibre peaks read from
+%       each patient's StimFit E-field library itself by CapsulePredictor's fastfield engine -- the features
+%       CapsulePredictor and StimFit compute at run time (model_version 0.4-dev);
+%   'sfgrid_spm_regen': the October 2026 features (paper SPM exports -> StimFit grid), model_version 0.3-dev.
+%       The validation of 2026-12-15 found them up to |dp| 0.67 away from the libraries (two hemispheres
+%       exported with the electrode 1.4-2.5 mm off), hence the retraining.
+clearvars -except CP_MODELS_DIR FEATURES; close all; clc;
+if ~exist('FEATURES', 'var') || isempty(FEATURES), FEATURES = 'sflib_spm'; end
 repoRoot = fullfile(fileparts(mfilename('fullpath')), '..', '..');
 run(fullfile(repoRoot, 'setupPath'));
 ckDir = fullfile(repoRoot, 'results', 'checkpoints');
@@ -55,11 +65,22 @@ postRows = d.cond == 1; nI = sum(ov.cond == 0);
 fprintf('Scaffold: %d rows, %d trajectories (%d postop trajectories, %d postop rows)\n', height(d), nTraj, sum(ov.cond == 1), nnz(postRows));
 
 %% 2. Features in the fastfield representation
-ckT = fullfile(ckDir, 'supp_vta_fibermax_sfgrid_spm_postop_regen.mat');
-if ~isfile(ckT)
-    warning('regenerated checkpoint missing, using supp_vta_fibermax_sfgrid_spm_postop.mat');
-    ckT = fullfile(ckDir, 'supp_vta_fibermax_sfgrid_spm_postop.mat');
+switch FEATURES
+    case 'sflib_spm'
+        ckT = fullfile(ckDir, 'supp_vta_fibermax_sflib_spm_postop.mat');
+        assert(isfile(ckT), 'feature checkpoint missing: %s', ckT);
+        modelVersion = '0.4-dev';
+    case 'sfgrid_spm_regen'
+        ckT = fullfile(ckDir, 'supp_vta_fibermax_sfgrid_spm_postop_regen.mat');
+        if ~isfile(ckT)
+            warning('regenerated checkpoint missing, using supp_vta_fibermax_sfgrid_spm_postop.mat');
+            ckT = fullfile(ckDir, 'supp_vta_fibermax_sfgrid_spm_postop.mat');
+        end
+        modelVersion = '0.3-dev';
+    otherwise
+        error('FEATURES must be ''sflib_spm'' or ''sfgrid_spm_regen''');
 end
+fprintf('Features: %s (%s)\n', FEATURES, ckT);
 Sp = load(ckT); Si = load(fullfile(ckDir, 'supp_vta_fibermax_spm_intraop.mat'));
 kA = lower(string(ov.Code)) + "|" + lower(string(ov.Side)) + "|" + lower(string(ov.Contact));
 kB = lower(string(Sp.ov_post.Code)) + "|" + lower(string(Sp.ov_post.Side)) + "|" + lower(string(Sp.ov_post.Contact));
@@ -79,12 +100,22 @@ end
 assert(~any(isnan([vtaF(:); fldF(:); logF(:)])), 'NaN in feature matrices');
 
 %% 3. Feature-set definitions
-repDesc = ['Fastfield representation (superposition of the patient''s StimFit E-field library): the per-contact ' ...
-    'OSS-DBS lattice (SPM segmentation, ColeCole4, electrode removed, encapsulation none, 5 mA monopolar, 0.33 mm) ' ...
-    'interpolated onto the patient''s warped StimFit grid (scattered linear, as get_StimFit_native_fields builds ' ...
-    'StimFit''s per-contact templates), vector components interpolated at the PLIC fibre nodes on that grid, ' ...
-    'magnitude, per-fibre peak, scaled to 1 mA. Any contact configuration = weighted vector sum of the per-contact ' ...
-    'templates before the peak (superposition validated 2026-10-29, |dp| <= 0.011).'];
+if strcmp(FEATURES, 'sflib_spm')
+    repDesc = ['Fastfield representation (superposition of the patient''s StimFit E-field library), training ' ...
+        'features read from the library itself: StimFit''s per-contact templates (OSS-DBS, SPM segmentation, ' ...
+        'ColeCole4, electrode removed, encapsulation none, 5 mA monopolar, 0.33 mm lattice, scattered linear onto ' ...
+        'the warped 0.4 mm StimFit grid), vector components interpolated at the PLIC fibre nodes on that grid ' ...
+        '(CapsulePredictor fastfield_basis), magnitude, per-fibre peak, scaled to 1 mA: exactly the features ' ...
+        'CapsulePredictor and StimFit compute at run time. Any contact configuration = weighted vector sum of the ' ...
+        'per-contact templates before the peak (superposition validated 2026-10-29, |dp| <= 0.011).'];
+else
+    repDesc = ['Fastfield representation (superposition of the patient''s StimFit E-field library): the per-contact ' ...
+        'OSS-DBS lattice (SPM segmentation, ColeCole4, electrode removed, encapsulation none, 5 mA monopolar, 0.33 mm) ' ...
+        'interpolated onto the patient''s warped StimFit grid (scattered linear, as get_StimFit_native_fields builds ' ...
+        'StimFit''s per-contact templates), vector components interpolated at the PLIC fibre nodes on that grid, ' ...
+        'magnitude, per-fibre peak, scaled to 1 mA. Any contact configuration = weighted vector sum of the per-contact ' ...
+        'templates before the peak (superposition validated 2026-10-29, |dp| <= 0.011).'];
+end
 sets = struct( ...
     'name',  {'vta', 'efield', 'logfield'}, ...
     'F',     {vtaF, fldF, logF}, ...
@@ -145,7 +176,7 @@ for k = 1:numel(sets)
         'tissue_model',   'SPM unified segmentation, Cole-Cole 4, electrode removed, encapsulation none', ...
         'connectome',     'PLIC_Sahin2026 (10 segments x 100 fibres per side)');
     m.metadata = struct( ...
-        'model_version',     '0.3-dev', ...
+        'model_version',     modelVersion, ...
         'model_name',        name, ...
         'conductor',         CONDUCTOR, 'representation', REPRESENTATION, 'cohort', COHORT, ...
         'capspam_commit',    gitHash, ...
@@ -165,7 +196,7 @@ for k = 1:numel(sets)
         'license',           'PolyForm-Noncommercial-1.0.0', ...
         'ci_alpha',          ALPHA, 'ci_quantile', '', ...
         'note',              'Postop-only StimFit-facing model on the fastfield representation (superposed StimFit E-field library). Compact form, no embedded training data.');
-    lk = matlab.lang.makeValidName(sprintf('sfgrid_spm_regen_%s_1|hemID', looKey(sets(k).name)));
+    lk = matlab.lang.makeValidName(sprintf('%s_%s_1|hemID', FEATURES, looKey(sets(k).name)));
     assert(isfield(LOO, lk), 'LOO metrics %s missing in route2_postop_only_efield_vta.mat', lk);
     if isfield(LOO, lk), r = LOO.(lk); m.metadata.loo_metrics_postop = struct('COD', r.stats.R2, 'AUC', r.stats.AUC, 'MAE', r.stats.MAE, 'Brier', r.brier, 'BSS', r.bss, 'source', 'scripts/homogeneous/route2_postop_only_efield_vta.m'); end
     % 4c. Golden rows: feature percentiles of the postop training rows
